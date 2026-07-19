@@ -24,7 +24,9 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
 
       - name: Install
-        run: npm ci
+        # --ignore-scripts skips native postinstall builds (a transitive n8n-workflow
+        # dependency needs a native compile we never run — the build only needs types).
+        run: npm ci --ignore-scripts
 
       - name: Build
         run: npm run build
