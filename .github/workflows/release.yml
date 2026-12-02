@@ -1,6 +1,9 @@
 name: Release
 
 # Publish to npm with a provenance statement when a version tag is pushed.
+# npm trusted publishing: GitHub proves who it is to npm with a short-lived OIDC token, so no npm token is stored.
+# One-time setting on npmjs.com, package n8n-nodes-foxapis, Settings, Trusted Publisher: GitHub Actions, user OsakaSaul,
+# repository n8n-nodes-foxapis, workflow release.yml.
 on:
   push:
     tags:
@@ -20,8 +23,11 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           registry-url: 'https://registry.npmjs.org'
+
+      - name: Update npm (trusted publishing needs a current npm)
+        run: npm install -g npm@latest
 
       - name: Install
         # --ignore-scripts skips native postinstall builds (a transitive n8n-workflow
@@ -32,6 +38,4 @@ jobs:
         run: npm run build
 
       - name: Publish with provenance
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public

@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-foxapis",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "n8n community node for FoxAPIs - one API key for verified investors, UK company registry with ownership data, and public science and registry endpoints (biomedical papers, clinical trials, regulatory records, patents, on-chain, and labor data).",
   "keywords": [
     "n8n-community-node-package",
@@ -47,7 +47,8 @@
       "dist/credentials/FoxApisApi.credentials.js"
     ],
     "nodes": [
-      "dist/nodes/FoxApis/FoxApis.node.js"
+      "dist/nodes/FoxApis/FoxApis.node.js",
+      "dist/nodes/FoxApisCompany/FoxApisCompany.node.js"
     ]
   },
   "devDependencies": {
