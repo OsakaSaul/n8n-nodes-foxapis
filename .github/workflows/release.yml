@@ -1,8 +1,7 @@
 name: Release
 
 # Publish to npm with a provenance statement when a version tag is pushed.
-# Auth: npm trusted publishing (GitHub OIDC) when it is set up for the package on npmjs.com;
-# otherwise the repository secret NPM_TOKEN.
+# Auth: npm trusted publishing (GitHub OIDC), set up on npmjs.com for this package on 2026-12-05. No token is used.
 on:
   push:
     tags:
@@ -41,5 +40,3 @@ jobs:
 
       - name: Publish with provenance
         run: npm publish --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

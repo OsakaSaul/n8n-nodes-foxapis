@@ -24,10 +24,6 @@ import { foxApisRequest } from './GenericFunctions';
  *     bioRxiv         /v1/science/biorxiv/preprints
  *     Clinical Trials /v1/science/clinicaltrials/search
  *     FDA             /v1/science/fda/approvals
- *     USPTO           /v1/patents/uspto/search
- *     Etherscan       /v1/crypto/etherscan/wallet
- *     DefiLlama       /v1/crypto/defillama/protocol
- *     BLS             /v1/labor/bls/salary
  *
  * All requests carry the `foxApisApi` bearer key. Search and profile reads are
  * free; enrich spends credits only when it delivers a contact.
@@ -132,28 +128,10 @@ export class FoxApis implements INodeType {
 						description: 'Search recent preprints',
 					},
 					{
-						name: 'BLS Salary',
-						value: 'bls',
-						action: 'Look up salary data',
-						description: 'Look up occupation salary data',
-					},
-					{
 						name: 'Clinical Trials Search',
 						value: 'clinicaltrials',
 						action: 'Search clinical trials',
 						description: 'Search clinical trials by condition, intervention, or sponsor',
-					},
-					{
-						name: 'DefiLlama Protocol',
-						value: 'defillama',
-						action: 'Look up a protocol',
-						description: 'Look up on-chain protocol metrics',
-					},
-					{
-						name: 'Etherscan Wallet',
-						value: 'etherscan',
-						action: 'Look up a wallet',
-						description: 'Look up a wallet balance and recent transactions',
 					},
 					{
 						name: 'FDA Approvals',
@@ -166,12 +144,6 @@ export class FoxApis implements INodeType {
 						value: 'pubmed',
 						action: 'Search biomedical papers',
 						description: 'Search biomedical papers and abstracts',
-					},
-					{
-						name: 'USPTO Patent Search',
-						value: 'uspto',
-						action: 'Search patents',
-						description: 'Search patents by keyword, assignee, or inventor',
 					},
 				],
 				default: 'pubmed',
@@ -334,61 +306,6 @@ export class FoxApis implements INodeType {
 				],
 			},
 
-			// ── Science: USPTO ──
-			{
-				displayName: 'Options',
-				name: 'usptoOptions',
-				type: 'collection',
-				placeholder: 'Add Option',
-				default: {},
-				displayOptions: { show: { resource: ['science'], operation: ['uspto'] } },
-				options: [
-					{ displayName: 'Assignee', name: 'assignee', type: 'string', default: '', description: 'Patent assignee' },
-					{ displayName: 'Classification Code', name: 'cpc_code', type: 'string', default: '', description: 'Patent classification code' },
-					{ displayName: 'Date From', name: 'date_from', type: 'string', default: '', description: 'Earliest date' },
-					{ displayName: 'Date To', name: 'date_to', type: 'string', default: '', description: 'Latest date' },
-					{ displayName: 'Inventor', name: 'inventor', type: 'string', default: '', description: 'Patent inventor' },
-					{ displayName: 'Max Results', name: 'max_results', type: 'number', default: 10, description: 'Maximum number of results' },
-					{ displayName: 'Query', name: 'query', type: 'string', default: '', description: 'Keyword search terms' },
-				],
-			},
-
-			// ── Science: Etherscan ──
-			{
-				displayName: 'Wallet Address',
-				name: 'address',
-				type: 'string',
-				default: '',
-				required: true,
-				description: 'The wallet address to look up',
-				displayOptions: { show: { resource: ['science'], operation: ['etherscan'] } },
-			},
-
-			// ── Science: DefiLlama ──
-			{
-				displayName: 'Protocol',
-				name: 'protocol',
-				type: 'string',
-				default: '',
-				required: true,
-				description: 'The protocol slug to look up',
-				displayOptions: { show: { resource: ['science'], operation: ['defillama'] } },
-			},
-
-			// ── Science: BLS ──
-			{
-				displayName: 'Options',
-				name: 'blsOptions',
-				type: 'collection',
-				placeholder: 'Add Option',
-				default: {},
-				displayOptions: { show: { resource: ['science'], operation: ['bls'] } },
-				options: [
-					{ displayName: 'Area', name: 'area', type: 'string', default: 'national', description: 'Geographic area' },
-					{ displayName: 'Occupation', name: 'occupation', type: 'string', default: '', description: 'Occupation title' },
-					{ displayName: 'Series ID', name: 'series_id', type: 'string', default: '', description: 'A specific data series identifier' },
-				],
-			},
 		],
 	};
 
@@ -437,18 +354,6 @@ export class FoxApis implements INodeType {
 						const query = this.getNodeParameter('query', i) as string;
 						const opts = this.getNodeParameter('fdaOptions', i, {}) as IDataObject;
 						response = await foxApisRequest.call(this, 'POST', '/v1/science/fda/approvals', { query, ...opts });
-					} else if (operation === 'uspto') {
-						const opts = this.getNodeParameter('usptoOptions', i, {}) as IDataObject;
-						response = await foxApisRequest.call(this, 'POST', '/v1/patents/uspto/search', { ...opts });
-					} else if (operation === 'etherscan') {
-						const address = this.getNodeParameter('address', i) as string;
-						response = await foxApisRequest.call(this, 'POST', '/v1/crypto/etherscan/wallet', { address });
-					} else if (operation === 'defillama') {
-						const protocol = this.getNodeParameter('protocol', i) as string;
-						response = await foxApisRequest.call(this, 'POST', '/v1/crypto/defillama/protocol', { protocol });
-					} else if (operation === 'bls') {
-						const opts = this.getNodeParameter('blsOptions', i, {}) as IDataObject;
-						response = await foxApisRequest.call(this, 'POST', '/v1/labor/bls/salary', { ...opts });
 					}
 				}
 

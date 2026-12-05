@@ -83,3 +83,11 @@ test('every people and company check carries the disclaimer', () => {
 		assert.ok(ops.find((o) => o.value === v).description.endsWith(line), v);
 	}
 });
+
+test('the resource node offers only routes the live API still lists', () => {
+	const { FoxApis } = require('../dist/nodes/FoxApis/FoxApis.node.js');
+	const science = new FoxApis().description.properties.find((p) => p.name === 'operation' && p.displayOptions.show.resource[0] === 'science');
+	assert.deepEqual(science.options.map((o) => o.value), ['biorxiv', 'clinicaltrials', 'fda', 'pubmed']);
+	const code = require('fs').readFileSync(require.resolve('../dist/nodes/FoxApis/FoxApis.node.js'), 'utf8');
+	assert.ok(!/uspto|etherscan|defillama|labor\/bls/i.test(code));
+});
