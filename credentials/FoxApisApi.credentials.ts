@@ -15,7 +15,7 @@ import {
  *   `Authorization: Bearer fxp_live_...` on every request.
  *
  * Credential test:
- *   GET /v1/companies/search?page_size=1 — a free, authenticated read that runs
+ *   GET /v1/util/platforms — a free, authenticated read that runs
  *   the full key check without spending credits. A valid key returns HTTP 200;
  *   a missing or invalid key returns 401, surfaced as a credential-test failure.
  */
@@ -59,8 +59,7 @@ export class FoxApisApi implements ICredentialType {
 	test: ICredentialTestRequest = {
 		request: {
 			baseURL: '={{$credentials.baseUrl}}',
-			url: '/v1/companies/search',
-			qs: { page_size: 1 },
+			url: '/v1/util/platforms',
 			method: 'GET',
 			headers: {
 				Accept: 'application/json',
