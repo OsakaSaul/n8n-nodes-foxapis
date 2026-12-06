@@ -34,3 +34,7 @@ On the three list operations, set **After** to `auto` and give each workflow its
 FoxAPIs proprietary research. Not intended to be the sole basis for hiring, credit or tenancy decisions.
 
 Support: hello@foxapis.com
+
+---
+
+Part of the Fox family, made by one developer: [FoxAPIs](https://foxapis.com), [FoxPlug](https://foxplug.com), [GetFoxChat](https://getfoxchat.com) and [MentionFox](https://mentionfox.com). Every product is listed at https://github.com/OsakaSaul/OsakaSaul .
