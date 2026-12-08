@@ -32,6 +32,10 @@ module.exports = {
 				'n8n-nodes-base/node-execute-block-missing-continue-on-fail': 'off',
 				'n8n-nodes-base/node-resource-description-filename-against-convention': 'off',
 				'n8n-nodes-base/node-param-fixed-collection-type-unsorted-items': 'off',
+				// T4058: inputs and outputs use NodeConnectionTypes.Main, as n8n's own scan requires (its node-connection-type-literal
+				// rule); n8n's scanner turns these two older string-literal rules off for the same reason.
+				'n8n-nodes-base/node-class-description-inputs-wrong-regular-node': 'off',
+				'n8n-nodes-base/node-class-description-outputs-wrong': 'off',
 			},
 		},
 	],
