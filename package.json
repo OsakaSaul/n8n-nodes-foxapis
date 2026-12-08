@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-foxapis",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "n8n community node for FoxAPIs: new private raises, layoff notices and executive changes, vendor, nonprofit, contractor and people checks, work emails, investor, company and science records.",
   "keywords": [
     "n8n-community-node-package",
