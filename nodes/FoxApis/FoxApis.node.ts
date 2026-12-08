@@ -4,7 +4,11 @@ import {
 	INodeType,
 	INodeTypeDescription,
 	IDataObject,
+	NodeApiError,
+	NodeConnectionTypes,
+	NodeOperationError,
 } from 'n8n-workflow';
+import type { JsonObject } from 'n8n-workflow';
 
 import { foxApisRequest } from './GenericFunctions';
 
@@ -42,14 +46,15 @@ export class FoxApis implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'FoxAPIs',
 		name: 'foxApis',
-		icon: 'file:icons/foxapis.svg',
+		icon: { light: 'file:icons/foxapis.svg', dark: 'file:icons/foxapis.svg' },
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description: 'Query FoxAPIs — investors, UK companies, and public science and registry data',
 		defaults: { name: 'FoxAPIs' },
-		inputs: ['main'],
-		outputs: ['main'],
+		usableAsTool: true,
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		credentials: [{ name: 'foxApisApi', required: true }],
 		properties: [
 			{
@@ -369,7 +374,8 @@ export class FoxApis implements INodeType {
 					out.push({ json: { error: (error as Error).message }, pairedItem: { item: i } });
 					continue;
 				}
-				throw error;
+				if (error instanceof NodeOperationError) throw new NodeOperationError(this.getNode(), error, { itemIndex: i });
+				throw new NodeApiError(this.getNode(), error as unknown as JsonObject, { itemIndex: i });
 			}
 		}
 

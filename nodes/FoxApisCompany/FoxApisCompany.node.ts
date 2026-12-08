@@ -6,17 +6,24 @@ import {
 	INodeTypeDescription,
 	INode,
 	NodeApiError,
+	NodeConnectionTypes,
 	NodeOperationError,
 } from 'n8n-workflow';
 import type { JsonObject } from 'n8n-workflow';
 
 import { foxApisRequest } from '../FoxApis/GenericFunctions';
 
-// Fields follow the live FoxAPIs OpenAPI description (https://foxapis.com/openapi.json).
+// Fields follow the live FoxAPIs OpenAPI description (https://foxapis.com/openapi.json). Every operation calls the REST API at
+// https://api.foxapis.com with the key from the FoxAPIs API credential.
 const DISCLAIMER =
 	'FoxAPIs proprietary research. Not intended to be the sole basis for hiring, credit or tenancy decisions.';
 
-const ACTIONS: Record<string, { path?: string; tool?: string; method?: 'GET'; fields: string[] }> = {
+// path: the REST route. fields: the node fields sent in the body (or, for a GET, the job ID). rename: a field sent under another
+// name. fixed: values always sent with the operation.
+const ACTIONS: Record<
+	string,
+	{ path: string; method?: 'GET'; fields: string[]; rename?: Record<string, string>; fixed?: IDataObject }
+> = {
 	'enrich_person': { path: '/v1/enrich_person', fields: ['name', 'company', 'linkedin_url', 'twitter_handle', 'domain', 'mode'] },
 	'find_email': { path: '/v1/find_email', fields: ['website', 'name'] },
 	'list_form_d_raises': { path: '/v1/raises/form-d/list', fields: ['state', 'industry', 'amount_min', 'amount_max', 'amount_field', 'date_from', 'date_to', 'first_time_only', 'include_amendments', 'limit', 'cursor', 'after', 'consumer'] },
@@ -24,8 +31,10 @@ const ACTIONS: Record<string, { path?: string; tool?: string; method?: 'GET'; fi
 	'get_executive_changes': { path: '/v1/executive_changes', fields: ['accession', 'cik', 'company', 'person', 'filed_from', 'filed_to', 'include_unconfirmed', 'page', 'page_size', 'after', 'consumer'] },
 	'check_vendor_risk': { path: '/v1/vendor_risk', fields: ['domain', 'company', 'cik'] },
 	'get_ownership': { path: '/v1/ownership', fields: ['sec_cik', 'ticker', 'company'] },
-	'find_form_d_filings': { tool: 'free_form_d_search', fields: ['company'] },
-	'find_warn_notices': { tool: 'free_warn_search', fields: ['company'] },
+	// a company's record by name holds the Form D raises we hold for it
+	'find_form_d_filings': { path: '/v1/brand/record', fields: ['company'], rename: { company: 'name' } },
+	// the layoff list, state notices only, under the employer name
+	'find_warn_notices': { path: '/v1/layoffs/list', fields: ['company'], fixed: { source: 'warn' } },
 	'check_ai_access': { path: '/v1/ai_access', fields: ['url'] },
 	'vet_nonprofit': { path: '/v1/nonprofit_vet', fields: ['ein', 'name', 'state', 'mode'] },
 	'vet_federal_contractor': { path: '/v1/govcon_vet', fields: ['company', 'mode'] },
@@ -66,21 +75,242 @@ export class FoxApisCompany implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'FoxAPIs Company Data',
 		name: 'foxApisCompany',
-		icon: 'file:icons/foxapis.svg',
+		icon: { light: 'file:icons/foxapis.svg', dark: 'file:icons/foxapis.svg' },
 		group: ['transform'],
-		version: 1,
+		// 1.1 (0.2.4): operations grouped by resource. Version 1 keeps its single operation list so saved workflows run unchanged;
+		// both versions run the same operations through the same REST routes.
+		version: [1, 1.1],
+		defaultVersion: 1.1,
 		subtitle: '={{$parameter["operation"]}}',
 		description: 'New raises, layoffs and executive changes, plus company and people checks',
 		defaults: { name: 'FoxAPIs Company Data' },
-		inputs: ['main'],
-		outputs: ['main'],
+		usableAsTool: true,
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		credentials: [{ name: 'foxApisApi', required: true }],
 		properties: [
+			{
+				displayName: 'Resource',
+				name: 'resource',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { '@version': [1.1] } },
+				options: [
+					{ name: 'Candidate', value: 'candidate' },
+					{ name: 'Executive Change', value: 'executiveChange' },
+					{ name: 'Job', value: 'job' },
+					{ name: 'Layoff', value: 'layoff' },
+					{ name: 'Organization', value: 'organization' },
+					{ name: 'Person', value: 'person' },
+					{ name: 'Private Raise', value: 'raise' },
+					{ name: 'Web Page', value: 'webPage' },
+				],
+				default: 'raise',
+			},
+
+			// ── Version 1.1: operations by resource ──
 			{
 				displayName: 'Operation',
 				name: 'operation',
 				type: 'options',
 				noDataExpression: true,
+				displayOptions: { show: { '@version': [1.1], resource: ['candidate'] } },
+				options: [
+					{
+						name: 'Compare',
+						value: 'compare_candidates',
+						description: 'Compare 2 to 10 candidates against a role, on sourced evidence. Charged per person summarised. Same credits as calling FoxAPIs directly; nothing found is not charged. ' + DISCLAIMER,
+						action: 'Compare candidates',
+					},
+					{
+						name: 'Compare in Bulk',
+						value: 'bulk_compare_candidates',
+						description: 'Compare 2 to 50 candidates against a role. Charged per person summarised. Same credits as calling FoxAPIs directly; nothing found is not charged. ' + DISCLAIMER,
+						action: 'Compare candidates in bulk',
+					},
+					{
+						name: 'Evaluate',
+						value: 'evaluate_candidate',
+						description: 'Evaluate one candidate against a role. Returns a job ID: read it with Job, Get Result. Same credits as calling FoxAPIs directly; nothing found is not charged. ' + DISCLAIMER,
+						action: 'Evaluate a candidate',
+					},
+				],
+				default: 'evaluate_candidate',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { '@version': [1.1], resource: ['executiveChange'] } },
+				options: [
+					{
+						name: 'Search',
+						value: 'get_executive_changes',
+						description: 'Appointments and departures reported on SEC Form 8-K Item 5.02, one record per filing, newest first. Search by company, person, CIK or dates. 10 credits per record.',
+						action: 'Search executive changes',
+					},
+				],
+				default: 'get_executive_changes',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { '@version': [1.1], resource: ['job'] } },
+				options: [
+					{
+						name: 'Get Result',
+						value: 'get_job_result',
+						description: 'Read the result of a long check by its job ID. Free.',
+						action: 'Get a job result',
+					},
+				],
+				default: 'get_job_result',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { '@version': [1.1], resource: ['layoff'] } },
+				options: [
+					{
+						name: 'List',
+						value: 'list_layoffs',
+						description: 'A list of US layoff records, newest first: state layoff (WARN) notices and SEC 8-K Item 2.05 filings. Filter by state, company, dates and smallest headcount. Each row has its date and source link. 10 credits per 10 rows returned (a started 10 counts).',
+						action: 'List layoff records',
+					},
+					{
+						name: 'Search WARN Notices by Employer',
+						value: 'find_warn_notices',
+						description: 'State layoff (WARN) notices filed under an employer name, newest first, each with its date and source link. 10 credits per 10 rows returned (a started 10 counts); nothing when no row is returned.',
+						action: 'Search WARN notices by employer',
+					},
+				],
+				default: 'list_layoffs',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { '@version': [1.1], resource: ['organization'] } },
+				options: [
+					{
+						name: 'Check as a Federal Contractor',
+						value: 'vet_federal_contractor',
+						description: 'Check one US federal contractor against the official records. A long check returns a job ID: read it with Job, Get Result, never run it again. Same credits as calling FoxAPIs directly; nothing found is not charged. ' + DISCLAIMER,
+						action: 'Check a federal contractor',
+					},
+					{
+						name: 'Check as a Nonprofit',
+						value: 'vet_nonprofit',
+						description: 'Check one US tax-exempt organization by EIN or name. Same credits as calling FoxAPIs directly; nothing found is not charged. ' + DISCLAIMER,
+						action: 'Check a nonprofit',
+					},
+					{
+						name: 'Check as a Vendor',
+						value: 'check_vendor_risk',
+						description: 'Dated, sourced warning signs about the company behind a service: layoffs, time since the last Form D, executive departures, an acquisition, and silence on its public changelog. 10 credits. ' + DISCLAIMER,
+						action: 'Check a vendor',
+					},
+					{
+						name: 'Get Holders',
+						value: 'get_ownership',
+						description: 'Who holds a US public company, from its SEC filings. Give one of CIK, ticker or company name. 10 credits.',
+						action: 'Get who holds a public company',
+					},
+				],
+				default: 'check_vendor_risk',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { '@version': [1.1], resource: ['person'] } },
+				options: [
+					{
+						name: 'Check Claims',
+						value: 'vet_person',
+						description: 'Check what a person says about themselves against public registers, one verdict per claim. Charged per claim checked. Same credits as calling FoxAPIs directly; nothing found is not charged. ' + DISCLAIMER,
+						action: 'Check claims made by a person',
+					},
+					{
+						name: 'Compare',
+						value: 'compare_people',
+						description: 'Rank 2 to 10 people side by side on sourced evidence. Charged per person summarised. Same credits as calling FoxAPIs directly; nothing found is not charged. ' + DISCLAIMER,
+						action: 'Compare people',
+					},
+					{
+						name: 'Enrich',
+						value: 'enrich_person',
+						description: 'Resolve a person to verified contact details and identity from a name and company or a profile link. 25 credits.',
+						action: 'Enrich a person',
+					},
+					{
+						name: 'Find Work Email',
+						value: 'find_email',
+						description: 'Find the best email for a person at a company domain, with its check result: verified, risky or invalid. Charged only when an email is found. 10 credits.',
+						action: 'Find a work email',
+					},
+					{
+						name: 'Get Dossier',
+						value: 'get_dossier',
+						description: 'A sourced research report on one person. A new report returns a job ID: read it with Job, Get Result, never run it again. Same credits as calling FoxAPIs directly; nothing found is not charged. ' + DISCLAIMER,
+						action: 'Get a dossier',
+					},
+				],
+				default: 'find_email',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { '@version': [1.1], resource: ['raise'] } },
+				options: [
+					{
+						name: 'Get Company Record',
+						value: 'find_form_d_filings',
+						description: 'One company record found by name, with the SEC Form D raises held for it, each with its source and date. Similar names can be different companies. 10 credits per record returned; nothing when there is no record.',
+						action: 'Get a company record with its form d raises',
+					},
+					{
+						name: 'List',
+						value: 'list_form_d_raises',
+						description: 'A list of SEC Form D filings (private raises), newest first. Filter by state, industry, amount, filing dates and first-time filers. Each row has the filed amounts and a source link. 10 credits per 10 rows returned (a started 10 counts).',
+						action: 'List form d raises',
+					},
+				],
+				default: 'list_form_d_raises',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { '@version': [1.1], resource: ['webPage'] } },
+				options: [
+					{
+						name: 'Check AI Access',
+						value: 'check_ai_access',
+						description: 'Whether AI assistants may read a web page. Same credits as calling FoxAPIs directly; nothing found is not charged.',
+						action: 'Check AI access',
+					},
+				],
+				default: 'check_ai_access',
+			},
+
+			// ── Version 1: the single operation list of 0.2.3 and earlier (saved workflows) ──
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { '@version': [1] } },
 				default: 'find_email',
 				options: [
 					{
@@ -150,16 +380,16 @@ export class FoxApisCompany implements INodeType {
 						action: 'Find a work email',
 					},
 					{
-						name: 'Free: find Form D filings by company name',
+						name: 'Find Form D Raises by Company Name',
 						value: 'find_form_d_filings',
-						description: 'Free, no key. Free.',
-						action: 'Free find form d filings by company name',
+						description: 'One company record found by name, with the SEC Form D raises held for it, each with its source and date. Similar names can be different companies. 10 credits per record returned; nothing when there is no record.',
+						action: 'Find form d raises by company name',
 					},
 					{
-						name: 'Free: find state WARN layoff notices by employer name',
+						name: 'Find WARN Notices by Employer Name',
 						value: 'find_warn_notices',
-						description: 'Free, no key. Free.',
-						action: 'Free find state warn layoff notices by employer name',
+						description: 'State layoff (WARN) notices filed under an employer name, newest first, each with its date and source link. 10 credits per 10 rows returned (a started 10 counts); nothing when no row is returned.',
+						action: 'Find WARN notices by employer name',
 					},
 					{
 						name: 'Get a Dossier',
@@ -534,7 +764,7 @@ export class FoxApisCompany implements INodeType {
 				type: 'string',
 				default: '',
 				required: true,
-				description: 'Words from the company name, at least one of three letters or more',
+				description: 'The company\'s legal or trading name',
 				displayOptions: { show: { operation: ['find_form_d_filings'] } },
 			},
 			{
@@ -543,7 +773,7 @@ export class FoxApisCompany implements INodeType {
 				type: 'string',
 				default: '',
 				required: true,
-				description: 'Words from the employer name, at least one of three letters or more',
+				description: 'Part of the employer name as the state lists it; at least 2 characters',
 				displayOptions: { show: { operation: ['find_warn_notices'] } },
 			},
 			{
@@ -821,31 +1051,17 @@ export class FoxApisCompany implements INodeType {
 				for (const f of action.fields) {
 					const v = this.getNodeParameter(`${operation}__${f}`, i, '') as string | boolean;
 					if (v === '' || v === false || v === undefined) continue;
-					body[f] = typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v) && /(limit|amount|employees|min_|max_)/.test(f) ? Number(v) : v;
+					body[action.rename?.[f] ?? f] = typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v) && /(limit|amount|employees|min_|max_)/.test(f) ? Number(v) : v;
 				}
+				Object.assign(body, action.fixed);
 				let response: IDataObject;
-				if (action.tool) {
-					const res = (await this.helpers.httpRequest({
-						method: 'POST',
-						url: 'https://foxapis.com/mcp',
-						headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-						body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: action.tool, arguments: body } },
-						json: true,
-					})) as IDataObject;
-					const content = ((res.result as IDataObject)?.content as IDataObject[]) || [];
-					const text = (content[0]?.text as string) || '';
-					try {
-						response = JSON.parse(text) as IDataObject;
-					} catch {
-						response = { text };
-					}
-				} else if (action.method === 'GET') {
+				if (action.method === 'GET') {
 					const id = String(body.job_id || '').trim();
 					if (!/^[A-Za-z0-9_-]{6,80}$/.test(id)) throw new NodeOperationError(this.getNode(), 'That is not a job ID.');
 					response = await foxApisRequest.call(this, 'GET', `${action.path}${id}`);
 				} else {
 					const names = /^(compare_|bulk_compare_)/.test(operation);
-					response = await foxApisRequest.call(this, 'POST', action.path as string, names ? comparisonBody(this.getNode(), operation, body) : body);
+					response = await foxApisRequest.call(this, 'POST', action.path, names ? comparisonBody(this.getNode(), operation, body) : body);
 				}
 				const rows = Array.isArray(response.rows) ? (response.rows as IDataObject[]) : [response];
 				for (const r of rows) out.push({ json: r, pairedItem: { item: i } });
@@ -854,8 +1070,9 @@ export class FoxApisCompany implements INodeType {
 					out.push({ json: { error: (error as Error).message }, pairedItem: { item: i } });
 					continue;
 				}
-				if (error instanceof NodeApiError || error instanceof NodeOperationError) throw error;
-				throw new NodeApiError(this.getNode(), error as unknown as JsonObject);
+				// a NodeOperationError (a check before any call) or NodeApiError (a failed request) passes through as itself
+				if (error instanceof NodeOperationError) throw new NodeOperationError(this.getNode(), error, { itemIndex: i });
+				throw new NodeApiError(this.getNode(), error as unknown as JsonObject, { itemIndex: i });
 			}
 		}
 		return [out];

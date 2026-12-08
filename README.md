@@ -14,16 +14,22 @@ Get a free key at https://foxapis.com/trial/ and paste it into the FoxAPIs API c
 
 ## FoxAPIs Company Data operations
 
-- Check a Federal Contractor, Check a Nonprofit, Check a Person's Claims, Check a Vendor, Check AI Access
-- Compare Candidates, Compare Candidates in Bulk, Compare People, Evaluate a Candidate, Get a Dossier, Enrich a Person
-- Find a Work Email, Who Holds a Public Company
-- List Form D Raises, List Layoff Records, Get Executive Changes
-- Free: find Form D filings by company name; find state WARN layoff notices by employer name
-- Get a Job Result
+Every operation calls the FoxAPIs REST API (https://api.foxapis.com) with the key in your FoxAPIs API credential. Both nodes can be used as tools by the AI Agent node.
+
+- Private Raise: List (Form D filings), Get Company Record (a company found by name, with its Form D raises)
+- Layoff: List (state WARN notices and SEC 8-K filings), Search WARN Notices by Employer
+- Executive Change: Search
+- Organization: Check as a Vendor, Check as a Nonprofit, Check as a Federal Contractor, Get Holders (of a US public company)
+- Person: Enrich, Find Work Email, Check Claims, Get Dossier, Compare
+- Candidate: Evaluate, Compare, Compare in Bulk
+- Web Page: Check AI Access
+- Job: Get Result
+
+Workflows saved with 0.2.3 or earlier keep their single operation list (node version 1) and run unchanged. The two searches that were free in 0.2.3 now use the keyed REST API and are charged like any other call: the Form D search per company record returned, the WARN search per 10 rows returned; nothing when nothing is found.
 
 ## Long checks
 
-Dossiers, candidate evaluations and some other checks answer with a `job_id`. Read it with **Get a Job Result** (free). Do not run the check again to get the result: that starts and bills a new one.
+Dossiers, candidate evaluations and some other checks answer with a `job_id`. Read it with **Job, Get Result** (free). Do not run the check again to get the result: that starts and bills a new one.
 
 ## New records only
 
