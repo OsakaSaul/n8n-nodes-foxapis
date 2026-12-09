@@ -1,39 +1,101 @@
 # n8n-nodes-foxapis
 
-FoxAPIs community node for n8n. Get new private raises (Form D), state layoff notices and executive changes, run checks on vendors, nonprofits, federal contractors and people, and find work emails, from your own workflows.
+FoxAPIs community node for n8n. In your own workflows you can get new private raises (Form D), layoff notices and executive changes, and run checks on vendors, nonprofits, federal contractors and people. It also finds work emails and searches investor, UK company and science records.
 
-Same credits as calling FoxAPIs directly. A search that finds nothing is not charged. Prices: https://foxapis.com/pricing
+You pay the same credits as when you call FoxAPIs directly. A search that finds nothing is not charged. Prices: https://foxapis.com/pricing
 
 ## Install
 
-In n8n: Settings, Community Nodes, Install, `n8n-nodes-foxapis`.
+In n8n, open Settings, Community Nodes, Install, and enter `n8n-nodes-foxapis`.
 
-## Key
+## Credential
 
-Get a free key at https://foxapis.com/trial/ and paste it into the FoxAPIs API credential.
+1. Get a key at https://foxapis.com/trial.
+2. In n8n, create a **FoxAPIs API** credential and paste the key into it.
 
-## FoxAPIs Company Data operations
+Every operation calls the FoxAPIs REST API (https://api.foxapis.com) with that key. The AI Agent node can also use the node as a tool.
 
-Every operation calls the FoxAPIs REST API (https://api.foxapis.com) with the key in your FoxAPIs API credential. Both nodes can be used as tools by the AI Agent node.
+## The FoxAPIs node: resources and operations
 
-- Private Raise: List (Form D filings), Get Company Record (a company found by name, with its Form D raises)
-- Layoff: List (state WARN notices and SEC 8-K filings), Search WARN Notices by Employer
-- Executive Change: Search
-- Organization: Check as a Vendor, Check as a Nonprofit, Check as a Federal Contractor, Get Holders (of a US public company)
-- Person: Enrich, Find Work Email, Check Claims, Get Dossier, Compare
-- Candidate: Evaluate, Compare, Compare in Bulk
-- Web Page: Check AI Access
-- Job: Get Result
+| Resource | Operations |
+| --- | --- |
+| Candidate | Evaluate, Compare (2 to 10), Compare in Bulk (2 to 50) |
+| Company | Search (UK company register), Get Profile (with persons of significant control) |
+| Executive Change | Search (appointments and departures from Form 8-K Item 5.02 filings) |
+| Investor | Search, Enrich Contact |
+| Job | Get Result (of a long check, free) |
+| Layoff | List (state WARN notices and 8-K Item 2.05 filings), Search WARN Notices by Employer |
+| Organization | Check as a Vendor, Check as a Nonprofit, Check as a Federal Contractor, Get Holders (of a US public company) |
+| Person | Enrich, Find Work Email, Check Claims, Get Dossier, Compare |
+| Private Raise | List (Form D filings), Get Company Record (a company found by name, with its Form D raises) |
+| Science & Registry | Search biomedical papers, preprints, clinical trials and drug and device regulatory records |
+| Web Page | Check AI Access (whether AI assistants may read a page) |
 
-Workflows saved with 0.2.3 or earlier keep their single operation list (node version 1) and run unchanged. The two searches that were free in 0.2.3 now use the keyed REST API and are charged like any other call: the Form D search per company record returned, the WARN search per 10 rows returned; nothing when nothing is found.
+Required fields are shown at the top of each operation. Everything optional is under **Filters**, **Options** or **Additional Fields**.
 
-## Long checks
+### Lists and searches: Return All and Limit
 
-Dossiers, candidate evaluations and some other checks answer with a `job_id`. Read it with **Job, Get Result** (free). Do not run the check again to get the result: that starts and bills a new one.
+These operations have **Return All** and **Limit**:
 
-## New records only
+- Private Raise, List
+- Layoff, List
+- Executive Change, Search
+- Investor, Search
+- Company, Search
 
-On the three list operations, set **After** to `auto` and give each workflow its own **Consumer** name. The first run returns up to 3 recent rows free; later runs return only new ones.
+How they work:
+
+- Turn **Return All** off and set **Limit** to get that many rows (default 50).
+- Turn **Return All** on to get every matching row. The node follows the pages for you.
+- Lists are charged per row returned, so a Limit also limits the cost.
+
+### Organization: Identify By
+
+**Check as a Vendor**, **Get Holders** and **Check as a Nonprofit** start with **Identify By**: choose the identifier you have (domain, company name, CIK, ticker, EIN or name), then fill in that one field. For the most vendor checks, add the other identifiers under Additional Fields.
+
+### Long checks
+
+Dossiers, candidate evaluations and federal contractor checks can answer with a `job_id`. Read it with **Job, Get Result**, which is free. Do not run the check again to get the result, because that starts and bills a new one.
+
+### New records only
+
+On the three list operations, add **After** under Filters and set it to `auto`. Give each workflow its own **Consumer** name.
+
+- The first run returns up to 3 recent rows free.
+- Later runs return only new rows.
+- A run that finds nothing new costs nothing.
+- With After set, each run makes one request.
+
+## Example
+
+A daily digest of new private raises in California:
+
+1. Add a **Schedule Trigger** set to every day.
+2. Add the **FoxAPIs** node:
+   - Resource: Private Raise
+   - Operation: List
+   - Return All: off
+   - Limit: 50
+   - Filters: State `CA`, After `auto`, Consumer `ca-raises`
+3. Send each row (company, amounts, filing date and source link) to Slack, email or a sheet.
+
+## Changelog
+
+### 0.2.5
+
+- **Breaking:** the **FoxAPIs Company Data** node is merged into the **FoxAPIs** node, and the old node is removed.
+  - Workflows that use FoxAPIs Company Data show it as an unknown node after the update.
+  - To fix one, replace it with the FoxAPIs node and pick the same resource and operation (names in the table above).
+- Workflows that use the FoxAPIs node (Investor, Company, Science & Registry) keep running.
+- Page, Page Size and Cursor fields are replaced by Return All and Limit.
+- Optional fields moved into Filters, Options or Additional Fields.
+- Organization checks start with Identify By.
+
+### 0.2.4
+
+- Every operation uses the FoxAPIs REST API.
+- Operations are grouped by resource.
+- The node can be used as an AI tool.
 
 ## People and company checks
 
