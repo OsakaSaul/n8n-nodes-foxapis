@@ -1,0 +1,1455 @@
+{
+ "_what": "Dead and retired APIs, copied from the FoxAPIs dead-API registry (foxapis-cf scripts/data/dead-apis.json at commit 07bbc0f4). Each entry keeps the source it was read from and the day it was read. Details for every entry: https://foxapis.com/dead-apis/#<id>",
+ "copied_on": "2026-12-12",
+ "apis": [
+  {
+   "id": "proxycurl",
+   "name": "Proxycurl",
+   "status": "ended",
+   "date": "2025-07-04",
+   "summary": "The whole service was shut down. The vendor's founder post says LinkedIn filed a lawsuit in January 2025 and that closing Proxycurl was needed to comply with the settlement.",
+   "source": {
+    "url": "https://nubela.co/blog/goodbye-proxycurl/",
+    "read_on": "2026-11-23"
+   },
+   "hosts": [
+    "nubela.co",
+    "proxycurl.com"
+   ],
+   "requirePath": true,
+   "hostPathHint": "^/proxycurl/",
+   "sdk": [
+    "from\\s+proxycurl",
+    "import\\s+proxycurl",
+    "require\\(['\"]proxycurl",
+    "from\\s+['\"]proxycurl",
+    "import\\s+.*['\"]proxycurl"
+   ],
+   "endpoints": [
+    {
+     "id": "person_profile",
+     "name": "Person Profile",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/v2/linkedin",
+     "pathPattern": "^/(proxycurl/)?api/v2/linkedin/?$"
+    },
+    {
+     "id": "work_email",
+     "name": "Work Email Lookup",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/linkedin/profile/email",
+     "pathPattern": "^/(proxycurl/)?api/linkedin/profile/email/?$"
+    },
+    {
+     "id": "person_lookup",
+     "name": "Person Lookup",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/linkedin/profile/resolve",
+     "pathPattern": "^/(proxycurl/)?api/linkedin/profile/resolve/?$"
+    },
+    {
+     "id": "company_profile",
+     "name": "Company Profile",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/linkedin/company",
+     "pathPattern": "^/(proxycurl/)?api/linkedin/company/?$"
+    },
+    {
+     "id": "profile_picture",
+     "name": "Person Profile Picture",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/linkedin/person/profile-picture",
+     "pathPattern": "^/(proxycurl/)?api/linkedin/person/profile-picture/?$"
+    },
+    {
+     "id": "reverse_work_email",
+     "name": "Reverse Email Lookup",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/linkedin/profile/resolve/email",
+     "pathPattern": "^/(proxycurl/)?api/linkedin/profile/resolve/email/?$"
+    },
+    {
+     "id": "personal_contact",
+     "name": "Personal Contact Number",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/contact-api/personal-contact",
+     "pathPattern": "^/(proxycurl/)?api/contact-api/personal-contact/?$"
+    },
+    {
+     "id": "personal_email",
+     "name": "Personal Email",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/contact-api/personal-email",
+     "pathPattern": "^/(proxycurl/)?api/contact-api/personal-email/?$"
+    },
+    {
+     "id": "disposable_email",
+     "name": "Disposable Email Check",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/disposable-email",
+     "pathPattern": "^/(proxycurl/)?api/disposable-email/?$"
+    },
+    {
+     "id": "employee_listing",
+     "name": "Employee Listing",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/linkedin/company/employees/",
+     "pathPattern": "^/(proxycurl/)?api/linkedin/company/employees/?$"
+    },
+    {
+     "id": "employee_count",
+     "name": "Employee Count",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/linkedin/company/employees/count",
+     "pathPattern": "^/(proxycurl/)?api/linkedin/company/employees/count/?$"
+    },
+    {
+     "id": "role_lookup",
+     "name": "Role Lookup",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/find/company/role/",
+     "pathPattern": "^/(proxycurl/)?api/find/company/role/?$"
+    },
+    {
+     "id": "company_lookup",
+     "name": "Company Lookup",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/linkedin/company/resolve",
+     "pathPattern": "^/(proxycurl/)?api/linkedin/company/resolve/?$"
+    },
+    {
+     "id": "job_profile",
+     "name": "Job Profile",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/linkedin/job",
+     "pathPattern": "^/(proxycurl/)?api/linkedin/job/?$"
+    },
+    {
+     "id": "school_profile",
+     "name": "School Profile",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/linkedin/school",
+     "pathPattern": "^/(proxycurl/)?api/linkedin/school/?$"
+    },
+    {
+     "id": "student_listing",
+     "name": "Student Listing",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/linkedin/school/students/",
+     "pathPattern": "^/(proxycurl/)?api/linkedin/school/students/?$"
+    },
+    {
+     "id": "credit_balance",
+     "name": "Credit Balance",
+     "method": "GET",
+     "oldPath": "/proxycurl/api/credit-balance",
+     "pathPattern": "^/(proxycurl/)?api/credit-balance/?$"
+    }
+   ]
+  },
+  {
+   "id": "clearbit-logo",
+   "name": "Clearbit Logo API",
+   "status": "ended",
+   "date": "2025-12-08",
+   "summary": "The vendor's release notes say the public Logo API address is no longer available after 8 December 2025.",
+   "source": {
+    "url": "https://clearbit.com/changelog",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [
+    "logo.clearbit.com"
+   ],
+   "requirePath": false,
+   "endpoints": [
+    {
+     "id": "logo",
+     "name": "Logo",
+     "method": "GET",
+     "oldPath": "/<domain>",
+     "pathPattern": "^/.*$"
+    }
+   ]
+  },
+  {
+   "id": "clearbit-enrichment",
+   "name": "Clearbit Enrichment",
+   "status": "moved",
+   "summary": "Clearbit's home page says it has joined HubSpot, and its blog describes the replacement as enrichment inside HubSpot. No end date was published for the standalone enrichment API, so it is shown as moved, not as shut down.",
+   "source": {
+    "url": "https://clearbit.com/",
+    "read_on": "2026-11-22",
+    "via": "FoxAPIs alternatives page for Clearbit, read 2026-11-22"
+   },
+   "hosts": [
+    "company.clearbit.com",
+    "person.clearbit.com"
+   ],
+   "requirePath": false,
+   "sdk": [
+    "from\\s+clearbit",
+    "import\\s+clearbit",
+    "require\\(['\"]clearbit['\"]\\)",
+    "from\\s+['\"]clearbit['\"]"
+   ],
+   "endpoints": [
+    {
+     "id": "company_find",
+     "name": "Company enrichment (by domain)",
+     "method": "GET",
+     "oldPath": "/v2/companies/find",
+     "pathPattern": "^/v2/companies/find/?$"
+    },
+    {
+     "id": "person_find",
+     "name": "Person enrichment (by email)",
+     "method": "GET",
+     "oldPath": "/v2/people/find",
+     "pathPattern": "^/v2/(people/find|combined/find)/?$"
+    }
+   ]
+  },
+  {
+   "id": "bing-search",
+   "name": "Bing Search APIs",
+   "status": "ended",
+   "date": "2025-08-11",
+   "summary": "Microsoft's lifecycle notice lists the Bing Search and Custom Search APIs as retired on 11 August 2025.",
+   "source": {
+    "url": "https://learn.microsoft.com/en-us/lifecycle/announcements/bing-search-api-retirement",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [
+    "api.bing.microsoft.com",
+    "api.cognitive.microsoft.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "search",
+     "name": "Web Search",
+     "method": "GET",
+     "oldPath": "/v7.0/search",
+     "pathPattern": "^/(bing/)?v7\\.0/(custom/)?(search|images/search|news/search|videos/search|entities|spellcheck|suggestions)/?$"
+    }
+   ],
+   "successor": [
+    "Microsoft encourages customers to move to Grounding with Bing Search, part of Azure AI Agents. It describes that as a way for an agent to use current web data when a language model writes an answer, which is not the same as getting a list of search results back."
+   ]
+  },
+  {
+   "id": "instagram-basic-display",
+   "name": "Instagram Basic Display API",
+   "status": "ended",
+   "date": "2024-12-04",
+   "summary": "Meta's developer notice says the Basic Display API ends on 4 December 2024. The same hosts are also used by Meta's current Instagram APIs, so check which one your code uses.",
+   "source": {
+    "url": "https://developers.facebook.com/blog/post/2024/09/04/update-on-instagram-basic-display-api",
+    "read_on": "2026-11-23"
+   },
+   "hosts": [
+    "graph.instagram.com",
+    "api.instagram.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "user_media",
+     "name": "User media list",
+     "method": "GET",
+     "oldPath": "/me/media",
+     "pathPattern": "^/(me/media|me|[0-9]+/children|refresh_access_token)/?$"
+    }
+   ]
+  },
+  {
+   "id": "reversecontact-legacy",
+   "name": "Reverse Contact legacy person routes",
+   "status": "ended",
+   "date": "2026-10-13",
+   "summary": "The vendor's platform update page says the legacy person routes return 410 Gone from 13 October 2026.",
+   "source": {
+    "url": "https://docs.reversecontact.com/changes",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [
+    "reversecontact.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "resolve_email",
+     "name": "Resolve person by email",
+     "method": "GET",
+     "oldPath": "/v2/resolve/persons/email",
+     "pathPattern": "^/v2/(resolve/persons/(email|name)|search/persons)/?$"
+    }
+   ],
+   "successor": [
+    "/v2/search/persons: /v2/search/people (and /v2/search/people/available-fields)",
+    "/v2/resolve/persons/email and /v2/resolve/persons/name: /v2/enrich/persons",
+    "/v2/resolve/companies/live: /v2/enrich/companies"
+   ]
+  },
+  {
+   "id": "reversecontact-activities",
+   "name": "Reverse Contact Activities",
+   "status": "ended",
+   "date": "2026-07-01",
+   "summary": "The vendor's platform update page says posts, comments and reactions were discontinued on 1 July 2026.",
+   "source": {
+    "url": "https://docs.reversecontact.com/changes",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [
+    "reversecontact.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "activities",
+     "name": "Activities",
+     "method": "GET",
+     "oldPath": "/v2/activities",
+     "pathPattern": "^/v2/(activities|posts|comments|reactions)(/.*)?$"
+    }
+   ]
+  },
+  {
+   "id": "dataforseo-pinterest",
+   "name": "DataForSEO Pinterest and Social Media APIs",
+   "status": "ended",
+   "date": "2026-09-16",
+   "summary": "DataForSEO's update notice says support for its Pinterest and Social Media APIs ended on 16 September 2026.",
+   "source": {
+    "url": "https://dataforseo.com/update/ending-support-pinterest-and-social-media-ap%D1%96",
+    "read_on": "2026-11-26",
+    "note": "the real address ends with a Cyrillic i; copy it from the vendor's update list"
+   },
+   "hosts": [
+    "api.dataforseo.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "pinterest",
+     "name": "Pinterest and Social Media",
+     "method": "POST",
+     "oldPath": "/v3/business_data/social_media/pinterest/live",
+     "pathPattern": "^/v3/(business_data/social_media|social_media)/(pinterest|facebook|reddit)(/.*)?$"
+    }
+   ]
+  },
+  {
+   "id": "lusha-person-v2",
+   "name": "Lusha Person API v2",
+   "status": "scheduled",
+   "date": "2026-11-30",
+   "summary": "The vendor's guide says the v2 person call carries a Sunset header since 18 May 2026 and is retired after a six-month overlap. It is still live today.",
+   "source": {
+    "url": "https://docs.lusha.com/tutorials/v3-migration-guide",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [
+    "api.lusha.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "person_v2",
+     "name": "Person enrichment v2",
+     "method": "GET",
+     "oldPath": "/v2/person",
+     "pathPattern": "^/v2/person/?$"
+    }
+   ],
+   "successor": [
+    "GET /v2/person and its bulk form: POST /v3/contacts/search-and-enrich",
+    "GET /v2/company and the bulk company call: POST /v3/companies/search-and-enrich",
+    "Contact and company prospecting search: POST /v3/contacts/prospecting and POST /v3/companies/prospecting; the enrich steps: POST /v3/contacts/enrich and POST /v3/companies/enrich"
+   ]
+  },
+  {
+   "id": "google-custom-search",
+   "name": "Google Custom Search JSON API",
+   "status": "scheduled",
+   "date": "2027-01-01",
+   "summary": "Google's overview page says the API is closed to new customers and that existing customers have until 1 January 2027 to move to another solution. It still answers today.",
+   "source": {
+    "url": "https://developers.google.com/custom-search/v1/overview",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [
+    "customsearch.googleapis.com",
+    "www.googleapis.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "search",
+     "name": "Custom Search",
+     "method": "GET",
+     "oldPath": "/customsearch/v1",
+     "pathPattern": "^/customsearch/v1(/siterestrict)?/?$"
+    }
+   ],
+   "successor": [
+    "For searching up to 50 domains, Google names Vertex AI Search as an alternative.",
+    "For search across the whole web, Google asks you to contact it about its full web search solution."
+   ]
+  },
+  {
+   "id": "google-plus-api",
+   "name": "Google+ API",
+   "status": "ended",
+   "date": "2019-03-07",
+   "summary": "Google's shutdown page says the legacy Google+ APIs were shut down on 7 March 2019.",
+   "source": {
+    "url": "https://developers.google.com/+/api-shutdown",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [
+    "www.googleapis.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "people",
+     "name": "People, activities and comments",
+     "method": "GET",
+     "oldPath": "/plus/v1/people/me",
+     "pathPattern": "^/plus/v1/(people|activities|comments)(/.*)?$"
+    }
+   ]
+  },
+  {
+   "id": "x-v11-search",
+   "name": "X API v1.1 search endpoints",
+   "status": "moved",
+   "summary": "The X changelog entry of 28 September 2023 says the v1.1 search/tweets, users/search and geo/search endpoints were deprecated. The notice gives no removal date, so this is shown as moved, not as shut down.",
+   "source": {
+    "url": "https://docs.x.com/changelog",
+    "read_on": "2026-11-23",
+    "note": "Dated entry in the X developer changelog."
+   },
+   "hosts": [
+    "api.twitter.com",
+    "api.x.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "search",
+     "name": "search/tweets, users/search, geo/search",
+     "method": "GET",
+     "oldPath": "/1.1/search/tweets.json",
+     "pathPattern": "^/1\\.1/(search/tweets|users/search|geo/search)\\.json$"
+    }
+   ]
+  },
+  {
+   "id": "x-v11-statuses-filter",
+   "name": "X API v1.1 statuses/filter stream",
+   "status": "moved",
+   "summary": "The X changelog entry of 14 March 2023 says the v1.1 statuses/filter endpoint was deprecated. No removal date is given, so this is shown as moved, not as shut down.",
+   "source": {
+    "url": "https://docs.x.com/changelog",
+    "read_on": "2026-11-23",
+    "note": "Dated entry in the X developer changelog."
+   },
+   "hosts": [
+    "stream.twitter.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "filter",
+     "name": "statuses/filter",
+     "method": "POST",
+     "oldPath": "/1.1/statuses/filter.json",
+     "pathPattern": "^/1\\.1/statuses/filter\\.json$"
+    }
+   ]
+  },
+  {
+   "id": "x-v11-legacy-dm",
+   "name": "X API v1.1 legacy Direct Message endpoints",
+   "status": "ended",
+   "date": "2018-09-17",
+   "summary": "The X changelog entry of 17 September 2018 says the legacy Direct Message endpoints were fully retired. The newer direct_messages/events paths are not covered.",
+   "source": {
+    "url": "https://docs.x.com/changelog",
+    "read_on": "2026-11-23",
+    "note": "Dated entry in the X developer changelog."
+   },
+   "hosts": [
+    "api.twitter.com",
+    "api.x.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "dm",
+     "name": "direct_messages (legacy)",
+     "method": "GET",
+     "oldPath": "/1.1/direct_messages.json",
+     "pathPattern": "^/1\\.1/direct_messages(/(sent|show|new|destroy))?\\.json$"
+    }
+   ]
+  },
+  {
+   "id": "x-v11-help-configuration",
+   "name": "X API v1.1 help/configuration",
+   "status": "ended",
+   "date": "2021-06-18",
+   "summary": "The X changelog entry of 18 June 2021 says the standard v1.1 GET help/configuration endpoint was retired.",
+   "source": {
+    "url": "https://docs.x.com/changelog",
+    "read_on": "2026-11-23",
+    "note": "Dated entry in the X developer changelog."
+   },
+   "hosts": [
+    "api.twitter.com",
+    "api.x.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "help_configuration",
+     "name": "help/configuration",
+     "method": "GET",
+     "oldPath": "/1.1/help/configuration.json",
+     "pathPattern": "^/1\\.1/help/configuration\\.json$"
+    }
+   ]
+  },
+  {
+   "id": "instagram-legacy-api",
+   "name": "Instagram API Platform (legacy, api.instagram.com/v1)",
+   "status": "ended",
+   "date": "2020-06-29",
+   "summary": "Meta's developer blog says the Instagram Legacy API Platform was due to be disabled on 31 March 2020 and that, in a 30 March 2020 update, it was postponed by 90 days to 29 June 2020.",
+   "source": {
+    "url": "https://developers.facebook.com/blog/post/2020/03/10/final-reminder-Instagram-legacy-api-platform-disabled-mar-31/",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [
+    "api.instagram.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "legacy_v1",
+     "name": "Legacy v1 users, media and tags",
+     "method": "GET",
+     "oldPath": "/v1/users/self/media/recent",
+     "pathPattern": "^/v1/(users|media|tags|locations|geographies)(/.*)?$"
+    }
+   ],
+   "successor": [
+    "At the time Meta named the Instagram Basic Display API and the Instagram Graph API. The Basic Display API has since ended too (see its own entry), so check Meta's current documentation."
+   ]
+  },
+  {
+   "id": "crunchbase-v3",
+   "name": "Crunchbase API v3.1",
+   "status": "ended",
+   "date": "2021-01-29",
+   "summary": "Crunchbase's release history says end of support for API v3.1 was 30 October 2020 and end of life 29 January 2021, after which it is no longer accessible. Crunchbase's Basic getting-started page also says the Basic API is no longer offered (no date given).",
+   "source": {
+    "url": "https://data.crunchbase.com/docs/api-release-history",
+    "read_on": "2026-11-23"
+   },
+   "hosts": [
+    "api.crunchbase.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "organizations",
+     "name": "Organizations (v3.1)",
+     "method": "GET",
+     "oldPath": "/v3.1/organizations/{permalink}",
+     "pathPattern": "^/(v/3|v3\\.1)/(odm-)?(organizations|people|funding-rounds|acquisitions|ipos|products|categories|locations|searches)(/.*)?$"
+    }
+   ]
+  },
+  {
+   "id": "yahoo-boss",
+   "name": "Yahoo BOSS Search API",
+   "status": "ended",
+   "date": "2016-03-31",
+   "summary": "The Next Web (11 March 2016) reports Yahoo's notice that BOSS users must switch to Yahoo Partner Ads by 31 March 2016. The article does not use the word discontinued; the date is the vendor's switch-by date.",
+   "source": {
+    "url": "https://thenextweb.com/news/yahoo-killing-off-products-sidelining-search-access-developers",
+    "read_on": "2026-11-23",
+    "published": "2016-03-11"
+   },
+   "hosts": [
+    "yboss.yahooapis.com"
+   ],
+   "requirePath": false,
+   "endpoints": [
+    {
+     "id": "search",
+     "name": "BOSS web search",
+     "method": "GET",
+     "oldPath": "/ysearch/web",
+     "pathPattern": "^/ysearch(/.*)?$"
+    }
+   ]
+  },
+  {
+   "id": "alexa-awis",
+   "name": "Alexa Web Information Service and Top Sites APIs",
+   "status": "ended",
+   "date": "2022-12-15",
+   "summary": "SecurityWeek (6 May 2022) reports that the Alexa Top Sites and Web Information Service APIs were scheduled to be retired on 15 December 2022. The date comes from news coverage of the retirement notice, not from a page on the vendor site.",
+   "source": {
+    "url": "https://www.securityweek.com/impact-alexa-ranking-service-shutdown-cybersecurity-industry",
+    "read_on": "2026-11-23",
+    "published": "2022-05-06"
+   },
+   "hosts": [
+    "awis.amazonaws.com",
+    "awis.us-west-1.amazonaws.com",
+    "ats.amazonaws.com"
+   ],
+   "requirePath": false,
+   "endpoints": [
+    {
+     "id": "url_info",
+     "name": "UrlInfo and TopSites",
+     "method": "GET",
+     "oldPath": "/api",
+     "pathPattern": "^/(api)?/?$"
+    }
+   ]
+  },
+  {
+   "id": "fullcontact-v2-company",
+   "name": "FullContact v2 Company API",
+   "status": "ended",
+   "date": "2022-06-30",
+   "summary": "FullContact's migration page says that on 30 June 2022 it would sunset its legacy v2 Company API. The v2 Person API is not covered: the page gives no sunset date for it.",
+   "source": {
+    "url": "https://docs.fullcontact.com/docs/v2-company-domain-lookup-migration",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [
+    "api.fullcontact.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "company_lookup",
+     "name": "Company lookup by domain",
+     "method": "GET",
+     "oldPath": "/v2/company/lookup",
+     "pathPattern": "^/v2/company/lookup(\\.json)?/?$"
+    }
+   ],
+   "successor": [
+    "POST https://api.fullcontact.com/v3/company.enrich, with the domain in the JSON body and a new key in the Authorization header"
+   ]
+  },
+  {
+   "id": "linkedin-open-apis",
+   "name": "LinkedIn open APIs (v1 people and companies)",
+   "status": "moved",
+   "summary": "Computerworld (12 February 2015) reports that from 12 May 2015 LinkedIn offered only a handful of APIs for general use, and that only companies in its partner program would have API access. This is an access restriction, not a shutdown, so it is shown as moved.",
+   "source": {
+    "url": "https://www.computerworld.com/article/1637984/linkedin-restricts-api-usage.html",
+    "read_on": "2026-11-23",
+    "published": "2015-02-12"
+   },
+   "hosts": [
+    "api.linkedin.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "people_v1",
+     "name": "v1 people, companies and search",
+     "method": "GET",
+     "oldPath": "/v1/people/~",
+     "pathPattern": "^/v1/(people|companies|company-search|people-search|jobs|job-search)"
+    }
+   ]
+  },
+  {
+   "id": "pinterest-v3-v4",
+   "name": "Pinterest API v3 and v4",
+   "status": "moved",
+   "summary": "Pinterest's developer community post (1 February 2023) says v3 and v4 endpoints would no longer be supported beginning July 2023 and that support moves to v5. It says unsupported, not switched off, so this is shown as moved.",
+   "source": {
+    "url": "https://community.pinterest.biz/t/pinterest-api-migration-required-by-june-2023/1374",
+    "read_on": "2026-11-26",
+    "published": "2023-02-01"
+   },
+   "hosts": [
+    "api.pinterest.com"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "v3_v4",
+     "name": "v3 and v4 endpoints",
+     "method": "GET",
+     "oldPath": "/v3/pins/",
+     "pathPattern": "^/v[34](/.*)?$"
+    }
+   ],
+   "successor": [
+    "Pinterest names version 5 of its own API, with a migration guide linked from the announcement."
+   ]
+  },
+  {
+   "id": "google-url-shortener",
+   "name": "Google URL Shortener links (goo.gl)",
+   "status": "moved",
+   "date": "2025-08-25",
+   "summary": "Google first said all goo.gl links would stop working after 25 August 2025. On 1 August 2025 it changed this: only links that showed no activity in late 2024 were to be deactivated, and the others are preserved.",
+   "source": {
+    "url": "https://developers.googleblog.com/en/google-url-shortener-links-will-no-longer-be-available/",
+    "read_on": "2026-11-26",
+    "published": "2024-07-18"
+   },
+   "hosts": [
+    "goo.gl"
+   ],
+   "endpoints": []
+  },
+  {
+   "id": "spotify-web-api-2024",
+   "name": "Spotify Web API: audio features, recommendations and related endpoints",
+   "status": "moved",
+   "date": "2024-11-27",
+   "summary": "On 27 November 2024 Spotify closed several Web API endpoints, including audio features and recommendations, to new use cases. Apps that already had extended mode access to them were not affected.",
+   "source": {
+    "url": "https://developer.spotify.com/blog/2024-11-27-changes-to-the-web-api",
+    "read_on": "2026-11-26",
+    "published": "2024-11-27"
+   },
+   "hosts": [
+    "api.spotify.com"
+   ],
+   "endpoints": []
+  },
+  {
+   "id": "microsoft-academic",
+   "name": "Microsoft Academic APIs and Microsoft Academic Graph",
+   "status": "ended",
+   "date": "2021-12-31",
+   "summary": "A note on Microsoft Research's project page, dated 4 May 2021, says the Microsoft Academic website and its underlying APIs would be retired on 31 December 2021.",
+   "source": {
+    "url": "https://www.microsoft.com/en-us/research/project/microsoft-academic-graph/",
+    "read_on": "2026-11-26",
+    "published": "2021-05-04"
+   },
+   "hosts": [
+    "api.labs.cognitive.microsoft.com",
+    "academic.microsoft.com"
+   ],
+   "endpoints": []
+  },
+  {
+   "id": "azure-ad-graph",
+   "name": "Azure Active Directory (Azure AD) Graph API",
+   "status": "moved",
+   "date": "2025-08-31",
+   "summary": "Microsoft's migration page says Azure AD Graph is deprecated and on its retirement path. Its timeline gives 31 August 2025 as the end of extended access, after which the API is to be fully retired.",
+   "source": {
+    "url": "https://learn.microsoft.com/en-us/graph/migrate-azure-ad-graph-overview",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "Microsoft Graph, which Microsoft describes as a single endpoint for Microsoft Entra services and Microsoft 365 services such as Teams and Intune."
+   ]
+  },
+  {
+   "id": "google-photos-library-scopes",
+   "name": "Google Photos Library API: whole-library access",
+   "status": "moved",
+   "date": "2025-03-31",
+   "summary": "Google's updates page says that from 31 March 2025 the scopes that let an app read or share a person's whole Google Photos library were removed from the Library API, which is now limited to content the app itself created.",
+   "source": {
+    "url": "https://developers.google.com/photos/support/updates",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "The Google Photos Picker API, for letting a person select photos from their whole library."
+   ]
+  },
+  {
+   "id": "google-universal-analytics",
+   "name": "Google Universal Analytics, including its data access by API",
+   "status": "ended",
+   "date": "2024-07-01",
+   "summary": "Google's help page says that from 1 July 2024 access to Universal Analytics data ended, in the interface, in the API and through product integrations. Standard properties had stopped processing new hits from 1 July 2023.",
+   "source": {
+    "url": "https://support.google.com/analytics/answer/11583528",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "Google Analytics 4, which Google presents as the replacement for Universal Analytics."
+   ]
+  },
+  {
+   "id": "google-contacts-api",
+   "name": "Google Contacts API",
+   "status": "ended",
+   "date": "2022-01-19",
+   "summary": "Google's migration guide says the Contacts API was turned down on 19 January 2022 and sends developers to the People API.",
+   "source": {
+    "url": "https://developers.google.com/people/contacts-api-migration",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "The Google People API, with the field mapping given in the same guide."
+   ]
+  },
+  {
+   "id": "github-jobs-api",
+   "name": "GitHub Jobs JSON and Atom APIs",
+   "status": "ended",
+   "date": "2021-08-19",
+   "summary": "GitHub's notice of 19 April 2021 said it would sunset the GitHub Jobs site on 19 August 2021, with its JSON and Atom APIs deliberately failing on set days beforehand.",
+   "source": {
+    "url": "https://github.blog/changelog/2021-04-19-deprecation-notice-github-jobs-site/",
+    "read_on": "2026-11-26",
+    "published": "2021-04-19"
+   },
+   "hosts": [],
+   "endpoints": []
+  },
+  {
+   "id": "google-sheets-api-v3",
+   "name": "Google Sheets API v3",
+   "status": "ended",
+   "date": "2021-08-02",
+   "summary": "Google's migration guide says version 3 of the Sheets API was turned down on 2 August 2021 and that apps built on it can move to version 4.",
+   "source": {
+    "url": "https://developers.google.com/workspace/sheets/api/guides/migration",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "Google Sheets API v4."
+   ]
+  },
+  {
+   "id": "fitbit-web-api",
+   "name": "Fitbit Web API (legacy)",
+   "status": "ended",
+   "date": "2026-10-30",
+   "summary": "Fitbit's developer page says support for the legacy Web API ended on 30 September 2026 and that on 30 October 2026 the API is turned off and no longer works or syncs data to or from users.",
+   "source": {
+    "url": "https://dev.fitbit.com/build/reference/web-api/",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "The Google Health API."
+   ]
+  },
+  {
+   "id": "google-civic-representatives",
+   "name": "Google Civic Information API: Representatives methods",
+   "status": "ended",
+   "date_text": "in April 2025",
+   "summary": "A notice from the Civic Information API team said the Representatives API, which identified elected representatives for an address or a division, would be turned down in April 2025.",
+   "source": {
+    "url": "https://groups.google.com/g/google-civicinfo-api/c/9fwFn-dhktA",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "A lookup of Open Civic Data identifiers under the Divisions API, as described in the thread."
+   ]
+  },
+  {
+   "id": "google-fit-rest",
+   "name": "Google Fit REST API",
+   "status": "scheduled",
+   "date_text": "in 2026",
+   "summary": "Google's Fit developer page says the Google Fit APIs, including the REST API, will be deprecated in 2026, and that developers have not been able to sign up to use them since 1 May 2024.",
+   "source": {
+    "url": "https://developers.google.com/fit",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "The Google Health API for cloud integrations, or Health Connect on Android."
+   ]
+  },
+  {
+   "id": "freebase-api",
+   "name": "Freebase API",
+   "status": "ended",
+   "summary": "Google's page says the Freebase API has been shut down. Freebase was a data sharing project that ran from 2007 to 2015.",
+   "source": {
+    "url": "https://developers.google.com/freebase",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [],
+   "endpoints": []
+  },
+  {
+   "id": "propublica-congress-api",
+   "name": "ProPublica Congress API",
+   "status": "ended",
+   "summary": "ProPublica's documentation says its Congress API is no longer available and that the pages should be used only as a historical reference.",
+   "source": {
+    "url": "https://projects.propublica.org/api-docs/congress-api/",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [],
+   "endpoints": []
+  },
+  {
+   "id": "google-maps-engine",
+   "name": "Google Maps Engine",
+   "status": "ended",
+   "summary": "Google's Maps Engine page says the service has been discontinued.",
+   "source": {
+    "url": "https://mapsengine.google.com/about/index.html",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [],
+   "endpoints": []
+  },
+  {
+   "id": "google-places-api-legacy",
+   "name": "Google Places API (Legacy)",
+   "status": "moved",
+   "date_text": "in October 2026",
+   "summary": "Google's page puts the original Places API in Legacy status: as of October 2026 it can no longer be enabled for new Google Cloud projects, while existing projects remain fully supported.",
+   "source": {
+    "url": "https://developers.google.com/maps/documentation/places/web-service/legacy/overview-legacy",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "Places API (New)."
+   ]
+  },
+  {
+   "id": "google-safe-browsing-v4",
+   "name": "Google Safe Browsing APIs (v4)",
+   "status": "moved",
+   "summary": "Google's documentation warns that the Safe Browsing APIs version 4 are deprecated and points to a migration guide.",
+   "source": {
+    "url": "https://developers.google.com/safe-browsing/v4",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [],
+   "endpoints": []
+  },
+  {
+   "id": "instagram-oembed-read",
+   "name": "Meta oEmbed Read feature (older version)",
+   "status": "moved",
+   "date": "2025-11-03",
+   "summary": "Meta's Instagram Platform changelog introduced a new Meta oEmbed Read feature to replace the existing one, and said the older oEmbed Read feature would be deprecated on 3 November 2025.",
+   "source": {
+    "url": "https://developers.facebook.com/documentation/instagram-platform/changelog",
+    "read_on": "2026-11-26"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "The new Meta oEmbed Read feature."
+   ]
+  },
+  {
+   "id": "meta-crowdtangle",
+   "name": "CrowdTangle",
+   "status": "ended",
+   "date": "2024-08-14",
+   "summary": "Meta's transparency page says CrowdTangle is no longer available as of 14 August 2024.",
+   "source": {
+    "url": "https://transparency.meta.com/researchtools/other-datasets/crowdtangle/",
+    "read_on": "2026-12-11"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "The Meta Content Library and Content Library API."
+   ]
+  },
+  {
+   "id": "firebase-dynamic-links",
+   "name": "Firebase Dynamic Links",
+   "status": "scheduled",
+   "date": "2027-01-11",
+   "summary": "The Firebase FAQ says Dynamic Links will shut down on 11 January 2027: links stop working and return an error, and the short-link and analytics calls go away.",
+   "source": {
+    "url": "https://firebase.google.com/support/dynamic-links-faq",
+    "read_on": "2026-12-11"
+   },
+   "hosts": [
+    "firebasedynamiclinks.googleapis.com"
+   ],
+   "endpoints": [],
+   "successor": [
+    "App Links on Android and Universal Links on Apple devices, with Firebase Hosting serving the files they need. The FAQ also lists outside link providers it has not vetted."
+   ]
+  },
+  {
+   "id": "openweather-one-call-2-5",
+   "name": "OpenWeather One Call API 2.5",
+   "status": "moved",
+   "date_text": "in June 2024",
+   "summary": "OpenWeather's documentation says One Call API 2.5 has been deprecated as of June 2024.",
+   "source": {
+    "url": "https://openweathermap.org/api/one-call-api",
+    "read_on": "2026-12-11"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "The newer One Call API version the page links."
+   ]
+  },
+  {
+   "id": "google-my-business-v4-report-insights",
+   "name": "Google My Business API v4 reportInsights",
+   "status": "ended",
+   "date": "2023-03-30",
+   "summary": "Google's sunset table says support for the v4 accounts.locations.reportInsights method ended on 21 November 2022 and that the method was discontinued on 30 March 2023.",
+   "source": {
+    "url": "https://developers.google.com/my-business/content/sunset-dates",
+    "read_on": "2026-12-11"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "The daily metrics time series call in the Business Profile Performance API."
+   ]
+  },
+  {
+   "id": "openai-assistants-api",
+   "name": "OpenAI Assistants API",
+   "status": "ended",
+   "date": "2026-08-26",
+   "summary": "OpenAI's deprecations page lists the Assistants API as announced for deprecation on 26 August 2025 with a shutdown date of 26 August 2026.",
+   "source": {
+    "url": "https://developers.openai.com/api/docs/deprecations",
+    "read_on": "2026-12-11"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "The Responses API and Conversations API."
+   ]
+  },
+  {
+   "id": "google-maps-directions-api-legacy",
+   "name": "Google Directions API (Legacy)",
+   "status": "moved",
+   "date": "2025-03-01",
+   "summary": "Google's legacy services page lists the Directions API as Legacy from 1 March 2025, replaced by the Routes API.",
+   "source": {
+    "url": "https://developers.google.com/maps/legacy",
+    "read_on": "2026-12-11"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "The Routes API."
+   ]
+  },
+  {
+   "id": "google-maps-distance-matrix-api-legacy",
+   "name": "Google Distance Matrix API (Legacy)",
+   "status": "moved",
+   "date": "2025-03-01",
+   "summary": "Google's legacy services page lists the Distance Matrix API as Legacy from 1 March 2025, replaced by the Routes API.",
+   "source": {
+    "url": "https://developers.google.com/maps/legacy",
+    "read_on": "2026-12-11"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "The Routes API."
+   ]
+  },
+  {
+   "id": "bing-maps-for-enterprise",
+   "name": "Bing Maps for Enterprise",
+   "status": "scheduled",
+   "date": "2028-06-30",
+   "summary": "Microsoft's documentation says Bing Maps for Enterprise is deprecated and already retired for free (Basic) accounts, and that Enterprise account customers can keep using it until 30 June 2028.",
+   "source": {
+    "url": "https://learn.microsoft.com/en-us/bingmaps/getting-started/",
+    "read_on": "2026-12-11"
+   },
+   "hosts": [],
+   "endpoints": [],
+   "successor": [
+    "Azure Maps."
+   ]
+  },
+  {
+   "id": "openai-edits",
+   "name": "OpenAI Edits endpoint",
+   "status": "ended",
+   "date": "2024-01-04",
+   "summary": "OpenAI's deprecations page lists the /v1/edits endpoint as announced for deprecation on 6 July 2023 with a shutdown date of 4 January 2024, and names /v1/chat/completions as the replacement.",
+   "source": {
+    "url": "https://developers.openai.com/api/docs/deprecations",
+    "read_on": "2026-12-12"
+   },
+   "hosts": [
+    "api.openai.com"
+   ],
+   "requirePath": true,
+   "sdk": [
+    "openai\\.Edit\\.create"
+   ],
+   "endpoints": [
+    {
+     "id": "edits",
+     "name": "Create edit",
+     "method": "POST",
+     "oldPath": "/v1/edits",
+     "pathPattern": "^/v1/edits/?$"
+    }
+   ],
+   "successor": [
+    "The Chat Completions API (/v1/chat/completions)."
+   ]
+  },
+  {
+   "id": "outlook-rest-v2",
+   "name": "Outlook REST API v2.0 and beta",
+   "status": "ended",
+   "date": "2024-03-31",
+   "summary": "Microsoft's developer blog says it began decommissioning the Outlook REST v2.0 and beta endpoints on 31 March 2024 and would shut them off progressively until they are completely unavailable.",
+   "source": {
+    "url": "https://devblogs.microsoft.com/microsoft365dev/final-reminder-outlook-rest-api-v2-0-and-beta-endpoints-decommissioning/",
+    "read_on": "2026-12-12"
+   },
+   "hosts": [
+    "outlook.office.com",
+    "outlook.office365.com"
+   ],
+   "requirePath": true,
+   "hostPathHint": "^/api/(v2\\.0|beta)(/|$)",
+   "endpoints": [
+    {
+     "id": "rest_v2",
+     "name": "Outlook REST v2.0 and beta calls",
+     "method": "GET",
+     "oldPath": "/api/v2.0/me/messages",
+     "pathPattern": "^/api/(v2\\.0|beta)(/|$)"
+    }
+   ],
+   "successor": [
+    "Microsoft Graph."
+   ]
+  },
+  {
+   "id": "slack-files-upload",
+   "name": "Slack files.upload method",
+   "status": "ended",
+   "date": "2025-11-12",
+   "summary": "Slack's changelog says the original web API method for uploading files, files.upload, was sunset on 12 November 2025 (the date was first set as 11 March 2025), after which apps can no longer use it.",
+   "source": {
+    "url": "https://docs.slack.dev/changelog/2024-04-a-better-way-to-upload-files-is-here-to-stay",
+    "read_on": "2026-12-12"
+   },
+   "hosts": [
+    "slack.com"
+   ],
+   "requirePath": true,
+   "sdk": [
+    "\\.files_upload\\(",
+    "\\.files\\.upload\\("
+   ],
+   "endpoints": [
+    {
+     "id": "files_upload",
+     "name": "files.upload",
+     "method": "POST",
+     "oldPath": "/api/files.upload",
+     "pathPattern": "^/api/files\\.upload$"
+    }
+   ],
+   "successor": [
+    "files.getUploadURLExternal, then files.completeUploadExternal (files_upload_v2 in the official SDKs)."
+   ]
+  },
+  {
+   "id": "google-adwords-api",
+   "name": "Google AdWords API",
+   "status": "ended",
+   "date": "2022-04-27",
+   "summary": "Google's Ads developer blog says the AdWords API sunset on 27 April 2022 and that developers had to upgrade to the Google Ads API by that date.",
+   "source": {
+    "url": "https://ads-developers.googleblog.com/2021/04/upgrade-to-google-ads-api-from-adwords.html",
+    "read_on": "2026-12-12"
+   },
+   "hosts": [
+    "adwords.google.com"
+   ],
+   "requirePath": true,
+   "hostPathHint": "^/api/adwords/",
+   "sdk": [
+    "from\\s+googleads\\s+import\\s+adwords",
+    "import\\s+com\\.google\\.api\\.ads\\.adwords"
+   ],
+   "endpoints": [
+    {
+     "id": "adwords",
+     "name": "AdWords API services",
+     "method": "POST",
+     "oldPath": "/api/adwords/cm/v201809/CampaignService",
+     "pathPattern": "^/api/adwords/"
+    }
+   ],
+   "successor": [
+    "The Google Ads API."
+   ]
+  },
+  {
+   "id": "google-cloud-debugger",
+   "name": "Google Cloud Debugger",
+   "status": "ended",
+   "date": "2023-05-31",
+   "summary": "Google Cloud's deprecation page says Cloud Debugger was deprecated on 16 May 2022 and the service was shut down on 31 May 2023.",
+   "source": {
+    "url": "https://docs.cloud.google.com/stackdriver/docs/deprecations/debugger-deprecation",
+    "read_on": "2026-12-12"
+   },
+   "hosts": [
+    "clouddebugger.googleapis.com"
+   ],
+   "sdk": [
+    "import\\s+googleclouddebugger",
+    "require\\(['\"]@google-cloud/debug-agent",
+    "from\\s+['\"]@google-cloud/debug-agent"
+   ],
+   "endpoints": [],
+   "successor": [
+    "The open source Snapshot Debugger (archived, no fixes)."
+   ]
+  },
+  {
+   "id": "exchange-web-services-online",
+   "name": "Exchange Web Services (EWS) in Exchange Online",
+   "status": "scheduled",
+   "date": "2027-04-01",
+   "summary": "Microsoft's Exchange team says EWS in Exchange Online is switched off by default from 1 October 2026 for tenants that did not choose to keep it, that admins can turn it back on until 1 April 2027, and that from that day it is fully and permanently disabled.",
+   "source": {
+    "url": "https://techcommunity.microsoft.com/blog/exchange/exchange-online-ews-your-time-is-almost-up/4492361",
+    "read_on": "2026-12-12"
+   },
+   "hosts": [
+    "outlook.office365.com"
+   ],
+   "requirePath": true,
+   "hostPathHint": "^/[Ee][Ww][Ss]/",
+   "endpoints": [
+    {
+     "id": "ews",
+     "name": "EWS endpoint",
+     "method": "POST",
+     "oldPath": "/EWS/Exchange.asmx",
+     "pathPattern": "^/[Ee][Ww][Ss]/[Ee]xchange\\.asmx$"
+    }
+   ],
+   "successor": [
+    "Microsoft Graph."
+   ]
+  },
+  {
+   "id": "google-content-api-shopping",
+   "name": "Google Content API for Shopping",
+   "status": "ended",
+   "date": "2026-08-18",
+   "summary": "Google's deprecation page says the Content API for Shopping reached its sunset on 18 August 2026 and that since 1 September 2026 requests get progressive errors.",
+   "source": {
+    "url": "https://developers.google.com/shopping-content/guides/deprecation-and-sunset",
+    "read_on": "2026-12-12"
+   },
+   "hosts": [
+    "shoppingcontent.googleapis.com"
+   ],
+   "sdk": [
+    "build\\(\\s*['\"]content['\"]\\s*,\\s*['\"]v2"
+   ],
+   "endpoints": [],
+   "successor": [
+    "The Merchant API."
+   ]
+  },
+  {
+   "id": "google-cloud-print",
+   "name": "Google Cloud Print",
+   "status": "ended",
+   "date_text": "in January 2021",
+   "summary": "Google's Chrome Enterprise help page says Google Cloud Print was deprecated in January 2021, is no longer supported, and that devices on any operating system can no longer print with it.",
+   "source": {
+    "url": "https://support.google.com/chrome/a/answer/9633006",
+    "read_on": "2026-12-12"
+   },
+   "hosts": [
+    "google.com"
+   ],
+   "requirePath": true,
+   "hostPathHint": "^/cloudprint(/|$)",
+   "endpoints": [
+    {
+     "id": "cloudprint",
+     "name": "Cloud Print calls",
+     "method": "POST",
+     "oldPath": "/cloudprint/submit",
+     "pathPattern": "^/cloudprint(/|$)"
+    }
+   ],
+   "successor": [
+    "Native printing (CUPS) on ChromeOS; on other systems, that platform's own printing."
+   ]
+  },
+  {
+   "id": "google-sign-in-js",
+   "name": "Google Sign-In JavaScript library (gapi.auth2)",
+   "status": "moved",
+   "date": "2023-03-31",
+   "summary": "Google's identity docs say support for the Google Sign-In JavaScript library is deprecated as of 31 March 2023: new OAuth client IDs cannot use it, client IDs made before 29 July 2022 may keep using it until a sunset date that is not yet set.",
+   "source": {
+    "url": "https://developers.google.com/identity/sign-in/web/deprecation-and-sunset",
+    "read_on": "2026-12-12"
+   },
+   "hosts": [],
+   "sdk": [
+    "gapi\\.auth2\\.init",
+    "gapi\\.load\\(\\s*['\"]auth2"
+   ],
+   "endpoints": [],
+   "successor": [
+    "Google Identity Services (Sign in with Google)."
+   ]
+  },
+  {
+   "id": "twitch-v5-kraken",
+   "name": "Twitch API v5 (kraken)",
+   "status": "ended",
+   "date": "2022-02-28",
+   "summary": "Twitch's developer forum says the legacy Twitch API v5, known as kraken, was decommissioned on 28 February 2022, after outage windows earlier that month; requests to it get a 404 This API does not exist error.",
+   "source": {
+    "url": "https://discuss.dev.twitch.tv/t/legacy-twitch-api-v5-i-e-kraken-shutdown-reminder-february-28-2022/36589",
+    "read_on": "2026-12-12"
+   },
+   "hosts": [
+    "api.twitch.tv"
+   ],
+   "requirePath": true,
+   "hostPathHint": "^/kraken(/|$)",
+   "endpoints": [
+    {
+     "id": "kraken",
+     "name": "Legacy API v5 calls",
+     "method": "GET",
+     "oldPath": "/kraken/streams",
+     "pathPattern": "^/kraken(/|$)"
+    }
+   ],
+   "successor": [
+    "The Twitch API (Helix)."
+   ]
+  },
+  {
+   "id": "jira-search-legacy",
+   "name": "Jira Cloud search endpoint /rest/api/3/search",
+   "status": "ended",
+   "summary": "Atlassian's knowledge base says the legacy /rest/api/3/search endpoint is deprecated and has been fully removed from Jira Cloud, and asks users to move to /rest/api/3/search/jql.",
+   "source": {
+    "url": "https://confluence.atlassian.com/jirakb/run-jql-search-query-using-jira-cloud-rest-api-1289424308.html",
+    "read_on": "2026-12-12"
+   },
+   "hosts": [
+    "atlassian.net"
+   ],
+   "requirePath": true,
+   "endpoints": [
+    {
+     "id": "search",
+     "name": "Search for issues using JQL",
+     "method": "GET",
+     "oldPath": "/rest/api/3/search",
+     "pathPattern": "^/rest/api/3/search/?$"
+    }
+   ],
+   "successor": [
+    "/rest/api/3/search/jql."
+   ]
+  },
+  {
+   "id": "google-cloud-iot-core",
+   "name": "Google Cloud IoT Core",
+   "status": "ended",
+   "date": "2023-08-16",
+   "summary": "Google's .NET client reference for the Cloud IoT API says the Google IoT Core service is deprecated with a retirement date of 16 August 2023, and that the client library was delisted from NuGet.",
+   "source": {
+    "url": "https://docs.cloud.google.com/dotnet/docs/reference/Google.Cloud.Iot.V1/latest",
+    "read_on": "2026-12-12"
+   },
+   "hosts": [
+    "cloudiot.googleapis.com"
+   ],
+   "sdk": [
+    "from\\s+google\\.cloud\\s+import\\s+iot_v1",
+    "require\\(['\"]@google-cloud/iot['\"]",
+    "from\\s+['\"]@google-cloud/iot['\"]"
+   ],
+   "endpoints": []
+  },
+  {
+   "id": "dropbox-api-v1",
+   "name": "Dropbox API v1",
+   "status": "ended",
+   "date": "2017-09-28",
+   "summary": "Dropbox's developer blog says API v1 was retired on 28 September 2017 and that from that day v1 endpoints return a 400 error with the message v1_retired.",
+   "source": {
+    "url": "https://dropbox.tech/developers/api-v1-shutdown-details",
+    "read_on": "2026-12-12"
+   },
+   "hosts": [
+    "api.dropbox.com",
+    "api-content.dropbox.com",
+    "api-notify.dropbox.com"
+   ],
+   "requirePath": true,
+   "hostPathHint": "^/1/",
+   "endpoints": [
+    {
+     "id": "v1",
+     "name": "API v1 calls",
+     "method": "GET",
+     "oldPath": "/1/metadata/auto/",
+     "pathPattern": "^/1/"
+    }
+   ],
+   "successor": [
+    "Dropbox API v2."
+   ]
+  }
+ ]
+}

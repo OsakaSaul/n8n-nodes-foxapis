@@ -30,6 +30,7 @@
   },
   "main": "index.js",
   "scripts": {
+    "check:dead-api": "node scripts/vendor/dead-api-guard/bin/dead-api-guard.mjs --strict nodes credentials test",
     "build": "tsc && gulp build:icons",
     "dev": "tsc --watch",
     "format": "prettier nodes credentials --write",

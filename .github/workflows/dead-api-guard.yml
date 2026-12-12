@@ -1,0 +1,35 @@
+# dead-api-guard.yml v1.0 — 2026-12-12 (cc_tasks row 4897). Same guard as sonic-spotter-hq, foxapis-cf, lcncagents, chatsrat.
+# Fails the push when node code calls an API that has shut down or is retiring (BLOCK) or has moved or been restricted
+# (WARN, because of --strict). Pinned copy in scripts/vendor/dead-api-guard (lcncagents 0.2.2, 8b460418; see PINNED.md).
+# No secret, no network, no npm ci. Separate from release.yml (tags only); nothing is published by this file.
+name: Dead-API Guard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "nodes/**"
+      - "credentials/**"
+      - "test/**"
+      - "scripts/**"
+      - ".github/workflows/dead-api-guard.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dead-api-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Scan code folders (strict)
+        run: node scripts/vendor/dead-api-guard/bin/dead-api-guard.mjs --strict nodes credentials test

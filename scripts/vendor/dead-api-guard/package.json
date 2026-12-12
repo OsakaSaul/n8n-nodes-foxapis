@@ -1,0 +1,36 @@
+{
+  "name": "dead-api-guard",
+  "version": "0.2.2",
+  "description": "A pre-commit hook and MCP server that stops commits calling APIs that have shut down, with the dated source and the named replacement, and a watch that lists dated signs the vendors your code depends on may be going away.",
+  "type": "module",
+  "bin": {
+    "dead-api-guard": "bin/dead-api-guard.mjs",
+    "dead-api-guard-mcp": "mcp/server.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "mcp",
+    "data",
+    "scripts",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test/run.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "keywords": [
+    "pre-commit",
+    "git-hook",
+    "deprecated-api",
+    "api-sunset",
+    "mcp",
+    "vendor-risk"
+  ],
+  "homepage": "https://foxapis.com/dead-apis/"
+}
