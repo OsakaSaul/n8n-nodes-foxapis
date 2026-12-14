@@ -1,0 +1,523 @@
+{
+  "name": "Layoff watch for recruiters: new WARN notices grouped by employer, company record, Airtable pipeline and a weekly digest draft",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        100
+      ],
+      "id": "3489d695-25ee-44e4-aeb6-49e60bb55358",
+      "name": "Every Monday at 8"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "id": "ce959619-32d8-4910-9303-9ab99eedcdf3",
+      "name": "Run now"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0a85f3df-8c00-4646-83cb-d39e0785153f",
+              "name": "states",
+              "value": "CA, TX, WA",
+              "type": "string"
+            },
+            {
+              "id": "ca7f7da5-873f-4a52-971f-3b7cdb3ce1db",
+              "name": "min_jobs",
+              "value": "=50",
+              "type": "number"
+            },
+            {
+              "id": "9a7f6287-35d4-4bfa-bcb3-5623e934fbe2",
+              "name": "max_companies",
+              "value": "=15",
+              "type": "number"
+            },
+            {
+              "id": "626d8c7d-c452-46b1-87f0-55c8a962dd51",
+              "name": "cursor_label",
+              "value": "n8n-layoff-pipeline",
+              "type": "string"
+            },
+            {
+              "id": "21da0c34-cec6-4320-acb8-c6729e9ec1b8",
+              "name": "airtable_table_url",
+              "value": "https://airtable.com/appXXXXXXXXXXXXXX/tblXXXXXXXXXXXXXX",
+              "type": "string"
+            },
+            {
+              "id": "9c4ba196-faf0-4eef-9d65-b8b4dbee8a6d",
+              "name": "digest_to",
+              "value": "you@yourcompany.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        200
+      ],
+      "id": "933c2f4d-c862-4686-83d7-8a35211035ec",
+      "name": "Settings"
+    },
+    {
+      "parameters": {
+        "jsCode": "// One FoxAPIs search per state. Each search keeps its own place (After = auto with its own consumer name),\n// so only notices new since the last run come back, and a quiet week costs nothing.\nconst S = $('Settings').first().json;\nconst states = String(S.states || '').split(',').map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z]{2}$/.test(s)).slice(0, 15);\nif (!states.length) throw new Error('Settings: put at least one two-letter state in \"states\", for example CA, TX');\nreturn states.map((state) => ({\n  json: { state, consumer: `${S.cursor_label}-${state.toLowerCase()}`, min_employees: Math.max(1, Number(S.min_jobs) || 1) },\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        200
+      ],
+      "id": "7020f4cd-1264-4821-9b2d-45590c09f5f9",
+      "name": "Build the searches"
+    },
+    {
+      "parameters": {
+        "resource": "layoff",
+        "operation": "list_layoffs",
+        "limit": 50,
+        "layoffFilters": {
+          "after": "auto",
+          "consumer": "={{ $json.consumer }}",
+          "source": "warn",
+          "state": "={{ $json.state }}",
+          "min_employees": "={{ $json.min_employees }}"
+        }
+      },
+      "type": "n8n-nodes-foxapis.foxApis",
+      "typeVersion": 1,
+      "position": [
+        660,
+        200
+      ],
+      "id": "888a8b1f-b3d5-491d-aac3-705e191939d7",
+      "name": "List new layoff notices",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Group the new WARN notices by employer: one pipeline record per company, with every site,\n// the total jobs affected and the earliest separation date (when people start looking).\nconst S = $('Settings').first().json;\nconst searches = $('Build the searches').all().map((i) => i.json.state);\nconst items = $input.all();\nconst rows = items.map((i) => i.json);\nconst failed = [];\n// a failed search comes out as one item with an error, paired with the search it came from\nfor (const i of items) if (i.json.error) failed.push(searches[i.pairedItem?.item ?? 0] || 'a state');\nconst key = (name) => String(name || '').toLowerCase()\n  .replace(/\\(.*?\\)/g, ' ')\n  .replace(/[.,]/g, ' ')\n  .replace(/\\b(inc|llc|l l c|corp|corporation|co|company|ltd|lp|llp|plc|holdings|dba)\\b/g, ' ')\n  .replace(/\\s+/g, ' ').trim();\nconst groups = new Map();\nfor (const r of rows) {\n  if (r.error || !r.company || !r.warn_notice_id) continue;\n  const k = key(r.company);\n  if (!k) continue;\n  const g = groups.get(k) || { employer_key: k, employer: r.company.replace(/\\s*\\(.*?\\)\\s*/g, ' ').trim(), jobs: 0, notices: [], states: new Set(), places: new Set() };\n  g.jobs += Number(r.employees) || 0;\n  g.notices.push({ id: r.warn_notice_id, date: r.date, effective: r.effective_date || '', place: [r.city, r.county && `${r.county} County`].filter(Boolean).join(', '), state: r.state, jobs: r.employees, link: r.source_url });\n  g.states.add(r.state);\n  const place = r.city || (r.county && `${r.county} County`);\n  if (place) g.places.add(`${place}, ${r.state}`);\n  groups.set(k, g);\n}\nconst out = [...groups.values()]\n  .filter((g) => g.jobs >= (Number(S.min_jobs) || 0))\n  .sort((a, b) => b.jobs - a.jobs)\n  .slice(0, Math.max(1, Number(S.max_companies) || 15))\n  .map((g) => {\n    const dates = g.notices.map((n) => n.effective).filter(Boolean).sort();\n    return { json: { ...g, states: [...g.states].join(', '), places: [...g.places].join('; '), first_separation: dates[0] || '', failed_searches: failed } };\n  });\nif (!out.length) {\n  return [{ json: { none: true, failed_searches: failed, why: failed.length ? `No new notices, and the search failed for ${failed.join(', ')} (check not run).` : `No new WARN notice of ${S.min_jobs}+ jobs in ${searches.join(', ')} since the last run.` } }];\n}\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        200
+      ],
+      "id": "4f025019-687f-498b-9f68-d3c54825b002",
+      "name": "Group by employer"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "48657d80-0d67-4355-a70c-93a80bd54b19",
+              "leftValue": "={{ $json.none === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        200
+      ],
+      "id": "9b36f6d2-bc21-4d66-b9b5-e6899354288d",
+      "name": "Any employer?"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1320,
+        100
+      ],
+      "id": "2df7e07e-b8ee-41fd-b4c8-edaee9927f41",
+      "name": "One employer at a time"
+    },
+    {
+      "parameters": {
+        "resource": "raise",
+        "operation": "find_form_d_filings",
+        "raiseCompany": "={{ $json.employer }}"
+      },
+      "type": "n8n-nodes-foxapis.foxApis",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        300
+      ],
+      "id": "86b10295-eabd-4ba6-a527-7a11e5a02b69",
+      "name": "Look up the company",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Airtable record per employer: the layoff facts plus what the company record adds\n// (SEC filer number, last private raise, patent count). A failed lookup is written down, never left blank.\nconst g = $('One employer at a time').first().json;\nconst r = $input.first().json;\nlet lookup;\nlet cik = '';\nlet lastRaise = '';\nlet patents = '';\nif (r.error) lookup = 'Company lookup failed (check not run)';\nelse if (!r.has_data) lookup = 'No company record held under this name';\nelse {\n  cik = String(r.identity?.resolved?.sec_cik || '');\n  const raises = (r.timeline || []).filter((e) => /form.?d|raise/i.test(`${e.source} ${e.event} ${e.type}`)).map((e) => e.date).filter(Boolean).sort();\n  lastRaise = raises[raises.length - 1] || '';\n  patents = r.patents?.count ? String(r.patents.count) : '';\n  lookup = r.name_only_matches_present ? 'Matched by name only: check it is the same company' : 'Company record found';\n}\nconst notices = g.notices.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));\nreturn [{\n  json: {\n    'Employer key': g.employer_key,\n    Employer: g.employer,\n    'Jobs affected': g.jobs,\n    'Notices': notices.length,\n    States: g.states,\n    Sites: g.places,\n    'First separation date': g.first_separation,\n    'Latest notice date': notices[0]?.date || '',\n    'Notice links': notices.map((n) => n.link).filter(Boolean).slice(0, 5).join('\\n'),\n    'SEC CIK': cik,\n    'Last Form D raise': lastRaise,\n    'Patents': patents,\n    'Company lookup': lookup,\n    Stage: 'New',\n    'Added on': new Date().toISOString().slice(0, 10),\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        300
+      ],
+      "id": "88f81cce-2d2a-43d7-8e4b-e5b0d845507c",
+      "name": "Pipeline record"
+    },
+    {
+      "parameters": {
+        "resource": "record",
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings').first().json.airtable_table_url }}"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings').first().json.airtable_table_url }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Employer key"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1980,
+        300
+      ],
+      "id": "79d1d9d8-f732-4a4c-8c3b-dcb2b97f09b4",
+      "name": "Add to the Airtable pipeline",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The weekly digest email (saved as a Gmail draft, never sent): biggest employers first,\n// with sites, dates and the notice links, plus every check that did not run.\nconst S = $('Settings').first().json;\nconst input = $input.all().map((i) => i.json);\nconst none = input.find((r) => r.none);\nconst records = input.filter((r) => r.Employer);\nconst notSaved = input.filter((r) => r.error).length;\nlet failed = none ? none.failed_searches || [] : [];\ntry { failed = $('Group by employer').first().json.failed_searches || failed; } catch (e) { /* quiet week */ }\nconst esc = (s) => String(s ?? '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' })[c]);\nconst week = new Date().toISOString().slice(0, 10);\nlet html = `<p>New layoff (WARN) notices since the last digest, ${esc(S.states)}, ${esc(S.min_jobs)}+ jobs. ${records.length} employer(s), biggest first.</p>`;\nif (!records.length && !notSaved) html += `<p>${esc(none ? none.why : 'Nothing new this week.')}</p>`;\nif (records.length) {\n  html += '<table border=\"1\" cellpadding=\"6\" cellspacing=\"0\" style=\"border-collapse:collapse;font-family:sans-serif;font-size:13px\">' +\n    '<tr><th align=\"left\">Employer</th><th>Jobs</th><th align=\"left\">Sites</th><th>First separation</th><th align=\"left\">Company record</th><th align=\"left\">Notices</th></tr>';\n  for (const r of records) {\n    const links = String(r['Notice links'] || '').split('\\n').filter(Boolean).map((l, n) => `<a href=\"${esc(l)}\">${n + 1}</a>`).join(' ');\n    const rec = [r['SEC CIK'] && `SEC CIK ${esc(r['SEC CIK'])}`, r['Last Form D raise'] && `last raise ${esc(r['Last Form D raise'])}`, esc(r['Company lookup'])].filter(Boolean).join('; ');\n    html += `<tr><td>${esc(r.Employer)}</td><td align=\"right\">${esc(r['Jobs affected'])}</td><td>${esc(r.Sites)}</td><td>${esc(r['First separation date'])}</td><td>${rec}</td><td>${links}</td></tr>`;\n  }\n  html += '</table>';\n}\nif (failed.length) html += `<p>⚠️ The search failed for ${esc(failed.join(', '))} (check not run): those states may have notices not shown here.</p>`;\nif (notSaved) html += `<p>⚠️ ${notSaved} record(s) could not be saved to Airtable (check not run).</p>`;\nhtml += '<p style=\"color:#666\">WARN notices are filed by employers with the state; job counts and dates are as filed. Notices list sites, not job titles: check each notice for the roles.</p>';\nreturn [{ json: { subject: `Layoff watch ${week}: ${records.length} employer(s), ${records.reduce((a, r) => a + (Number(r['Jobs affected']) || 0), 0)} jobs`, html, to: S.digest_to } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        -120
+      ],
+      "id": "d3024cf3-5d6d-4791-bf96-97b1a1869205",
+      "name": "Write the weekly digest"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "sendTo": "={{ $json.to }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1760,
+        -120
+      ],
+      "id": "1699c80d-55f9-4955-a29a-d6a89c2e6ad8",
+      "name": "Save the digest as a Gmail draft",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## Layoff watch for recruiters\n\nEvery Monday this collects the new state layoff (WARN) notices in the states you hire in, groups them by employer, adds the company record (SEC filer number, last private raise, patents) and keeps one row per employer in an Airtable pipeline. A weekly digest is saved as a **Gmail draft** for you to forward. Nothing is sent.\n\n### Setup (about 10 minutes)\n1. Install the community node **n8n-nodes-foxapis** (Settings → Community nodes). Self-hosted n8n only.\n2. Credentials: FoxAPIs (free key, no card: https://foxapis.com/trial), Airtable (personal access token with data.records:read and data.records:write on the base) and Gmail.\n3. In Airtable make a table with these fields (text unless noted): **Employer key**, Employer, Jobs affected (number), Notices (number), States, Sites, First separation date, Latest notice date, Notice links (long text), SEC CIK, Last Form D raise, Patents, Company lookup, Stage, Added on. Add your own columns (owner, roles, notes) freely.\n4. Open **Settings**: states (two letters, comma separated), the smallest layoff, max employers per week, the Airtable table link (open the table and copy the address) and the digest address.\n5. Click **Run now**. The first run returns up to 3 recent notices per state free; after that only new ones.\n\n### Cost per run\nOne layoff list call per state, billed per 10 rows returned; a quiet week costs nothing. One company record per employer (capped by max_companies); no record found is not charged. Prices: https://foxapis.com/pricing.\n\n### Good to know\n- WARN notices list sites and job counts, not job titles. Open the notice for the roles.\n- A failed step never looks like a clean week: the digest names every check that did not run.",
+        "height": 1120,
+        "width": 600
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -660,
+        -380
+      ],
+      "id": "ce61a3be-e2dd-4d3a-92e5-0e7f8d5e6128",
+      "name": "Sticky Note 1"
+    },
+    {
+      "parameters": {
+        "content": "## 1. When and where\nRuns every Monday at 8, or now by hand. **Settings**: your states, the smallest layoff, how many employers per week, the Airtable table link and who gets the digest.",
+        "height": 520,
+        "width": 440,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -40
+      ],
+      "id": "b3bcf13e-ba9c-4df4-9d00-d330f1b89d19",
+      "name": "Sticky Note 2"
+    },
+    {
+      "parameters": {
+        "content": "## 2. New notices by employer\nOne FoxAPIs search per state, each keeping its own place, so a quiet week is free. Notices are grouped by employer: total jobs, every site, the earliest separation date. A failed search is named in the digest.",
+        "height": 520,
+        "width": 860,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -40
+      ],
+      "id": "120a4e74-c3d0-4be4-a2a9-f0d164d84c01",
+      "name": "Sticky Note 3"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Enrich and add to the pipeline\nFor each employer, the FoxAPIs company record adds the SEC filer number, last private raise and patent count. The record is upserted in Airtable on **Employer key**, so a company never appears twice.",
+        "height": 380,
+        "width": 900,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        160
+      ],
+      "id": "354e5a4b-13b4-48d6-8678-703ced9d531f",
+      "name": "Sticky Note 4"
+    },
+    {
+      "parameters": {
+        "content": "## 4. Weekly digest\nAn HTML table of the week, biggest employer first, with links to every notice. Saved as a **Gmail draft**: nothing is sent.",
+        "height": 400,
+        "width": 480,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        -280
+      ],
+      "id": "f64d958c-16fa-4d24-9040-1022e2829229",
+      "name": "Sticky Note 5"
+    }
+  ],
+  "connections": {
+    "Every Monday at 8": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Build the searches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the searches": {
+      "main": [
+        [
+          {
+            "node": "List new layoff notices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List new layoff notices": {
+      "main": [
+        [
+          {
+            "node": "Group by employer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group by employer": {
+      "main": [
+        [
+          {
+            "node": "Any employer?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any employer?": {
+      "main": [
+        [
+          {
+            "node": "One employer at a time",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write the weekly digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One employer at a time": {
+      "main": [
+        [
+          {
+            "node": "Write the weekly digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Look up the company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look up the company": {
+      "main": [
+        [
+          {
+            "node": "Pipeline record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pipeline record": {
+      "main": [
+        [
+          {
+            "node": "Add to the Airtable pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add to the Airtable pipeline": {
+      "main": [
+        [
+          {
+            "node": "One employer at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the weekly digest": {
+      "main": [
+        [
+          {
+            "node": "Save the digest as a Gmail draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

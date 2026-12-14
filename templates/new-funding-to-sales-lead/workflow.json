@@ -1,0 +1,957 @@
+{
+  "name": "New funding to qualified sales lead: Form D raises, decision makers, MentionFox contact, Gmail draft and Slack summary",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        100
+      ],
+      "id": "c0ee50fd-4d26-4e86-80c3-210bacd14722",
+      "name": "Every weekday at 8"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "id": "2312dab2-5d85-4d61-a610-001505f7974b",
+      "name": "Run now"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1f52cf09-0312-42f7-b41d-47717fcaa414",
+              "name": "states",
+              "value": "CA, NY, TX, MA",
+              "type": "string"
+            },
+            {
+              "id": "4128e424-a6e0-4d70-8811-1228fee3cf5b",
+              "name": "industries",
+              "value": "Other Technology, Biotechnology, Other Health Care",
+              "type": "string"
+            },
+            {
+              "id": "671a5555-a5b6-4d04-9e17-715495bbeec8",
+              "name": "min_raise_usd",
+              "value": "=1000000",
+              "type": "number"
+            },
+            {
+              "id": "69fff396-54ab-484d-8694-e8369868ab04",
+              "name": "first_time_only",
+              "value": "=true",
+              "type": "boolean"
+            },
+            {
+              "id": "b8025e40-6da5-457b-a7e4-2bc19d0715b6",
+              "name": "max_leads_per_run",
+              "value": "=5",
+              "type": "number"
+            },
+            {
+              "id": "c352943e-7315-4f93-8403-fd41000d577b",
+              "name": "people_per_raise",
+              "value": "=2",
+              "type": "number"
+            },
+            {
+              "id": "46376fe5-7a9d-40b4-8717-36a0766bc0ab",
+              "name": "cursor_label",
+              "value": "n8n-funding-to-lead",
+              "type": "string"
+            },
+            {
+              "id": "2bb4bd98-0b70-4830-82b9-c601f7965d68",
+              "name": "sec_user_agent",
+              "value": "Your Company Name you@yourcompany.com",
+              "type": "string"
+            },
+            {
+              "id": "3965e0a1-9096-4306-8488-2d376f2919cb",
+              "name": "what_you_sell",
+              "value": "We help newly funded startups hire their first sales team in 30 days.",
+              "type": "string"
+            },
+            {
+              "id": "d88c1d6a-14c7-4761-9e1d-32441768d307",
+              "name": "your_name",
+              "value": "Your Name",
+              "type": "string"
+            },
+            {
+              "id": "86357e83-1018-4b70-87b2-83259fc9a146",
+              "name": "sheet_url",
+              "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit",
+              "type": "string"
+            },
+            {
+              "id": "9d0d550c-6e76-4b57-b528-101bd13da550",
+              "name": "sheet_tab",
+              "value": "Leads",
+              "type": "string"
+            },
+            {
+              "id": "717f1665-5ab8-4f0e-aa1a-46301476d2ac",
+              "name": "slack_channel_id",
+              "value": "C0000000000",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        200
+      ],
+      "id": "f1cfb55c-6032-4296-9cdd-31f5fe724e33",
+      "name": "Settings"
+    },
+    {
+      "parameters": {
+        "resource": "raise",
+        "operation": "list_form_d_raises",
+        "limit": 50,
+        "raiseFilters": {
+          "after": "auto",
+          "consumer": "={{ $('Settings').first().json.cursor_label }}",
+          "amount_field": "sold",
+          "amount_min": "={{ $('Settings').first().json.min_raise_usd }}",
+          "first_time_only": "={{ $('Settings').first().json.first_time_only }}"
+        }
+      },
+      "type": "n8n-nodes-foxapis.foxApis",
+      "typeVersion": 1,
+      "position": [
+        440,
+        200
+      ],
+      "id": "6fd7aab1-2142-49e2-a1d9-8705f8c1a49a",
+      "name": "List new Form D raises",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keep the new Form D raises that fit your Settings, biggest first.\n// One item comes out either way, so the run always reaches the summary.\nconst S = $('Settings').first().json;\nconst list = (s) => String(s || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);\nconst states = list(S.states);\nconst industries = list(S.industries);\nconst min = Number(S.min_raise_usd) || 0;\nconst max = Math.max(1, Number(S.max_leads_per_run) || 5);\nconst rows = $input.all().map((i) => i.json);\nconst failed = rows.find((r) => r.error);\nconst raises = [];\nconst seen = new Set();\nfor (const r of rows) {\n  if (!r.accession || r.amendment || seen.has(r.accession)) continue;\n  seen.add(r.accession);\n  if (states.length && !states.includes(String(r.state || '').toLowerCase())) continue;\n  if (industries.length && !industries.includes(String(r.industry || '').toLowerCase())) continue;\n  if ((Number(r.sold_usd) || 0) < min) continue;\n  raises.push(r);\n}\nraises.sort((a, b) => (Number(b.sold_usd) || 0) - (Number(a.sold_usd) || 0));\nreturn [{\n  json: {\n    raises: raises.slice(0, max),\n    new_filings_seen: rows.filter((r) => r.accession).length,\n    fit: raises.length,\n    search_failed: failed ? String(failed.error.message || failed.error).slice(0, 200) : '',\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        200
+      ],
+      "id": "639663f3-6fd3-4034-9fb8-456278f08c88",
+      "name": "Keep raises that fit"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings').first().json.sheet_url }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.sheet_tab }}"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        200
+      ],
+      "id": "2832f612-66ca-41d3-9e10-943b81596c21",
+      "name": "Read leads already saved",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Drop raises already saved in the Leads sheet (matched on the Form D accession number).\n// If the sheet could not be read, nothing goes on: a lead is never written twice by mistake.\nconst keep = $('Keep raises that fit').first().json;\nconst sheet = $input.all().map((i) => i.json);\nconst sheetFailed = sheet.some((r) => r.error);\nconst done = new Set(sheet.map((r) => String(r.accession || '').trim()).filter(Boolean));\nif (sheetFailed) return [{ json: { none: true, why: 'The Leads sheet could not be read, so no lead was made (check not run).' } }];\nconst fresh = keep.raises.filter((r) => !done.has(r.accession));\nif (!fresh.length) {\n  const why = keep.search_failed\n    ? 'The Form D search failed (check not run): ' + keep.search_failed\n    : `No new raise fits your settings today (${keep.new_filings_seen} new filings seen, ${keep.fit} fit, ${keep.fit - fresh.length} already in the sheet).`;\n  return [{ json: { none: true, why } }];\n}\nreturn fresh.map((r) => ({ json: r }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        200
+      ],
+      "id": "e8ec1bec-3172-43a3-969f-8cc260951705",
+      "name": "Drop raises already in the sheet"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8c1b124a-5aba-418e-8694-6f973c3e12b4",
+              "leftValue": "={{ $json.none === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        200
+      ],
+      "id": "88541d80-2e5a-4b94-85b4-91a3f6590c80",
+      "name": "Any new raise?"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1540,
+        100
+      ],
+      "id": "b57d98c5-5fa0-4ca5-8f09-b3a3777555ed",
+      "name": "One raise at a time"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.source_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "={{ $('Settings').first().json.sec_user_agent }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        300
+      ],
+      "id": "088a9c60-e673-4e56-afe2-bdcbbe51a2e6",
+      "name": "Read the Form D filing",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Read the people named on the Form D filing and pick up to two decision makers:\n// officers first (CEO, founder, president), then other executive officers, then directors.\n// Promoters (placement agents, brokers) are never picked.\nconst raise = $('One raise at a time').first().json;\nconst resp = $input.item.json;\nconst xml = typeof resp.data === 'string' ? resp.data : '';\nconst base = { raise, company: raise.issuer };\nif (resp.error || !xml) {\n  return { json: { ...base, skip: true, why: 'The SEC filing could not be read (check not run). Check sec_user_agent in Settings.' } };\n}\nconst tag = (s, t) => ((s.match(new RegExp(`<${t}>([\\\\s\\\\S]*?)</${t}>`)) || [])[1] || '').trim();\nconst people = [];\nfor (const block of xml.split('<relatedPersonInfo>').slice(1)) {\n  const first = tag(block, 'firstName');\n  const last = tag(block, 'lastName');\n  const roles = [...block.matchAll(/<relationship>([^<]*)<\\/relationship>/g)].map((m) => m[1].trim());\n  const title = tag(block, 'relationshipClarification');\n  if (!first || !last || (roles.length === 1 && roles[0] === 'Promoter')) continue;\n  let rank = 3;\n  if (roles.includes('Executive Officer')) rank = /chief executive|ceo|founder|president|owner|managing member|general partner/i.test(title) ? 0 : 1;\n  else if (roles.includes('Director')) rank = 2;\n  people.push({ name: `${first} ${last}`.replace(/\\s+/g, ' '), roles: roles.join(', '), title, rank });\n}\npeople.sort((a, b) => a.rank - b.rank);\nconst picked = people.slice(0, Math.max(1, Number($('Settings').first().json.people_per_raise) || 2));\nif (!picked.length) return { json: { ...base, skip: true, why: 'The filing names no officer or director.' } };\nreturn { json: { ...base, people: picked } };\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        300
+      ],
+      "id": "a605af7c-449b-444a-ad13-3e385d321458",
+      "name": "Pick the decision makers"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1cb02091-f91f-4ce8-9a77-c5ac9262cdcc",
+              "leftValue": "={{ $json.skip === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2200,
+        300
+      ],
+      "id": "5829905e-b4a5-4bef-b6b6-04ecaf22ce46",
+      "name": "Anyone to look up?"
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per person, so MentionFox looks each one up.\nconst p = $input.first().json;\nreturn p.people.map((person) => ({ json: { ...person, company: p.company, accession: p.raise.accession } }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        200
+      ],
+      "id": "99cd1864-d315-41ec-8e8d-119d85aa3f06",
+      "name": "One item per person"
+    },
+    {
+      "parameters": {
+        "resource": "person",
+        "operation": "enrich",
+        "name": "={{ $json.name }}",
+        "company": "={{ $json.company }}"
+      },
+      "type": "n8n-nodes-mentionfox.mentionFox",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        200
+      ],
+      "id": "c5657b05-1ee6-46a1-b80e-0d93a33ed31f",
+      "name": "Find contact details",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Choose who to write to: the first person MentionFox found with an email address.\n// A name that fits several people is never guessed: it is listed for you to pick in MentionFox.\nconst raise = $('One raise at a time').first().json;\nconst asked = $('One item per person').all().map((i) => i.json);\nconst answers = $input.all().map((i) => i.json);\nconst tried = [];\nlet lead = null;\nanswers.forEach((r, n) => {\n  const who = asked[n] || {};\n  const email = r.primary_email || r.email || (Array.isArray(r.emails) && (r.emails[0]?.value || r.emails[0])) || '';\n  if (r.error) tried.push(`${who.name}: lookup failed (check not run)`);\n  else if (r.status === 'needs_disambiguation') tried.push(`${who.name}: the name fits ${(r.candidates || []).length} people, pick the right one in MentionFox`);\n  else if (!email) tried.push(`${who.name}: found, no email on record`);\n  else if (!lead) lead = { name: r.person_name || who.name, title: r.title || who.title || who.roles, email, profile: r.profile_urls?.linkedin || '' };\n  else tried.push(`${who.name}: also found`);\n});\nreturn [{\n  json: {\n    raise,\n    lead,\n    has_email: !!lead,\n    notes: tried.join('; '),\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        200
+      ],
+      "id": "6f30e0e3-ec68-406e-8bf7-ff9be7342975",
+      "name": "Choose who to write to"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b713cfbb-189b-43e9-a4ff-d028cd455117",
+              "leftValue": "={{ $json.has_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3080,
+        200
+      ],
+      "id": "9393a40e-2c45-4c2f-8805-f4769654a00c",
+      "name": "Has an email?"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write a short first email (under 120 words) from {{ $('Settings').first().json.your_name }} to {{ $json.lead.name }} ({{ $json.lead.title }}) at {{ $json.raise.issuer }}.\nFacts you may use, and no others: {{ $json.raise.issuer }} filed a Form D with the SEC on {{ $json.raise.filed }} reporting ${{ $json.raise.sold_usd }} sold in a private raise ({{ $json.raise.industry }}, {{ $json.raise.city }}, {{ $json.raise.state }}).\nWhat the sender offers: {{ $('Settings').first().json.what_you_sell }}\nRules: plain text, no claims about the company beyond the facts above, one clear question at the end, no links, no attachments.\nFirst line: Subject: <subject line>. Then a blank line and the email body."
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        3300,
+        60
+      ],
+      "id": "c436cdea-069c-4b58-b075-ef9b4dab2821",
+      "name": "Write the first email"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        3300,
+        260
+      ],
+      "id": "39937524-0153-4624-8a47-a0c25f4393bc",
+      "name": "Chat model"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Split the model's answer into a subject line and a body. Falls back to a plain subject.\nconst c = $('Choose who to write to').first().json;\nconst text = String($input.item.json.text || $input.item.json.output || '').trim();\nconst m = text.match(/^subject:\\s*(.+)$/im);\nconst subject = (m ? m[1] : `Congratulations on the raise at ${c.raise.issuer}`).trim().slice(0, 120);\nconst body = text.replace(/^subject:.*$/im, '').trim();\nreturn { json: { subject, body, to: c.lead.email } };\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        60
+      ],
+      "id": "dcb32587-76a4-466c-a3a2-220b69d86905",
+      "name": "Subject and body"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "sendTo": "={{ $json.to }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3740,
+        60
+      ],
+      "id": "5d726aec-eec5-4cc5-8e0e-34c0388afd86",
+      "name": "Save as a Gmail draft",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// One row for the Leads sheet, whatever happened to this raise.\n// The loop takes one raise at a time; a step skipped on this raise still holds the last raise's data, so match on accession.\nconst raise = $('One raise at a time').first().json;\nconst get = (name, acc) => { try { const j = $(name).first().json; return acc(j) === raise.accession ? j : null; } catch (e) { return null; } };\nconst chose = get('Choose who to write to', (j) => j.raise?.accession);\nconst picked = get('Pick the decision makers', (j) => j.raise?.accession);\nconst draft = chose && chose.has_email ? $input.item.json : null;\nlet status;\nif (picked && picked.skip) status = picked.why;\nelse if (!chose || !chose.has_email) status = 'No email found' + (chose && chose.notes ? ': ' + chose.notes : '');\nelse if (!draft || draft.error || !draft.id) status = 'Email written, Gmail draft not saved (check not run)';\nelse status = 'Gmail draft ready to review';\nreturn {\n  json: {\n    accession: raise.accession,\n    company: raise.issuer,\n    state: raise.state,\n    industry: raise.industry,\n    amount_sold_usd: raise.sold_usd,\n    filed: raise.filed,\n    contact_name: chose?.lead?.name || '',\n    contact_title: chose?.lead?.title || '',\n    contact_email: chose?.lead?.email || '',\n    status,\n    gmail_draft_id: draft && draft.id ? draft.id : '',\n    filing_link: raise.source_url,\n    added_on: new Date().toISOString().slice(0, 10),\n  },\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3960,
+        300
+      ],
+      "id": "c42d1206-39b0-4111-95a7-1ce00fa56a42",
+      "name": "Lead row"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings').first().json.sheet_url }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.sheet_tab }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4180,
+        300
+      ],
+      "id": "ad434776-d369-4966-847c-a3e0ef14c832",
+      "name": "Save the lead",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The Slack summary: one line per raise, plus anything that did not run.\n// From the loop's Done output this gets every saved row; from \"Any new raise?\" it gets the reason there is none.\nconst input = $input.all().map((i) => i.json);\nconst none = input.find((r) => r.none);\nconst rows = input.filter((r) => r.accession && r.status);\nconst notSaved = input.filter((r) => r.error).length;\nconst lines = [];\nif (!rows.length && !notSaved) lines.push(none ? none.why : 'No new raise today.');\nconst fmt = (n) => (Number(n) ? '$' + Math.round(Number(n)).toLocaleString('en-US') : 'amount not stated');\nfor (const r of rows) {\n  lines.push(`• *${r.company}* (${r.state}, ${r.industry}) raised ${fmt(r.amount_sold_usd)}, filed ${r.filed}. ` +\n    (r.contact_email ? `${r.contact_name}, ${r.contact_title}: ` : \"\") + `${String(r.status).replace(/\\.+$/, \"\")}.` + ` <${r.filing_link}|Filing>`);\n}\nif (notSaved) lines.push(`⚠️ ${notSaved} row(s) could not be saved to the Leads sheet (check not run).`);\nconst drafts = rows.filter((r) => r.gmail_draft_id).length;\nreturn [{\n  json: {\n    text: `*New funding → sales leads* (${new Date().toISOString().slice(0, 10)}): ${rows.length} raise(s), ${drafts} Gmail draft(s) to review. Nothing was sent.\\n` + lines.join('\\n') +\n      '\\n_Form D figures are as filed with the SEC. Check each draft before you send it._',\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        -120
+      ],
+      "id": "1894cee7-667f-45e6-93b8-a6274c2a2092",
+      "name": "Write the summary"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Settings').first().json.slack_channel_id }}"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "unfurl_links": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1980,
+        -120
+      ],
+      "id": "d920bc1c-d74a-4257-8d3a-fe37ae9ab326",
+      "name": "Post the summary",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## New funding → qualified sales lead\n\nEvery weekday this finds companies that just told the SEC they raised money (Form D), reads who runs them from the filing, finds a work email for the decision maker in MentionFox, writes a first email from the filing facts and saves it as a **Gmail draft**. Nothing is ever sent. Each lead goes into a Google Sheet, and Slack gets one summary.\n\n### Setup (about 10 minutes)\n1. Install the community nodes **n8n-nodes-foxapis** and **n8n-nodes-mentionfox** (Settings → Community nodes). Self-hosted n8n only.\n2. Credentials: FoxAPIs (free key, no card: https://foxapis.com/trial), MentionFox (https://mentionfox.com), Google Sheets, Gmail, Slack and a chat model (OpenAI here; any chat model node works).\n3. Make a Google Sheet with a tab named **Leads** and this header row:\n`accession, company, state, industry, amount_sold_usd, filed, contact_name, contact_title, contact_email, status, gmail_draft_id, filing_link, added_on`\n4. Open **Settings**: your states, Form D industry groups (exact words, for example `Other Technology`, `Biotechnology`, `Other Health Care`, `Commercial`, `Other Banking and Financial Services`), the smallest raise, `sec_user_agent` (your company name and an email: the SEC asks every automated reader for one), what you sell, your name, the sheet link and the Slack channel ID.\n5. Click **Run now**. The first run returns up to 3 recent filings free; after that only new ones.\n\n### Cost per run\nFoxAPIs bills the Form D list per 10 rows returned; a day with no new filing costs nothing. MentionFox bills each contact found; a name that fits several people is not charged. The SEC filing is free. Prices: https://foxapis.com/pricing and https://mentionfox.com/pricing. Cap the spend with **max_leads_per_run** and **people_per_raise**.\n\n### Good to know\n- Form D amounts are as filed and can be estimates. Check every draft before you send it.\n- A failed step never looks like a clean result: it shows as \"check not run\" in the sheet and in Slack.",
+        "height": 1180,
+        "width": 600
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -660,
+        -380
+      ],
+      "id": "3421f123-0d31-4a09-bb1d-a04f657fe7ca",
+      "name": "Sticky Note 1"
+    },
+    {
+      "parameters": {
+        "content": "## 1. When and what\nRuns every weekday at 8, or now by hand. Fill in **Settings**: states, Form D industry names (exact words, see the overview), the smallest raise, your SEC contact line and what you sell.",
+        "height": 520,
+        "width": 440,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -40
+      ],
+      "id": "2a2339be-551f-471e-bb0b-b6fa8cd2d2fd",
+      "name": "Sticky Note 2"
+    },
+    {
+      "parameters": {
+        "content": "## 2. New raises that fit\nFoxAPIs returns only filings new since the last run (After = auto), so a quiet day is free. Keeps your states and industries, biggest first, then skips any raise already in your Leads sheet. If the sheet cannot be read, nothing goes on.",
+        "height": 520,
+        "width": 1100,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -40
+      ],
+      "id": "44a38938-7ba9-4857-b4dc-44668ccca959",
+      "name": "Sticky Note 3"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Who decides, and how to reach them\nReads the officers and directors named on the SEC filing itself (free), picks the CEO or founder first, and looks each one up in MentionFox. A name that fits several people is never guessed: it is listed for you.",
+        "height": 400,
+        "width": 1520,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        140
+      ],
+      "id": "38e1df74-d228-4e1a-ab23-2ab15644b69d",
+      "name": "Sticky Note 4"
+    },
+    {
+      "parameters": {
+        "content": "## 4. Draft the first email\nThe chat model writes from the filing facts only. Gmail saves it as a **draft**: nothing is ever sent. Swap the chat model for any model you use.",
+        "height": 620,
+        "width": 680,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3260,
+        -200
+      ],
+      "id": "c77fbb22-c2ab-4268-8b28-926d4700ba8c",
+      "name": "Sticky Note 5"
+    },
+    {
+      "parameters": {
+        "content": "## 5. Log and report\nEvery raise gets a row in the Leads sheet (with the draft ID or the reason there is none). Slack gets one summary, including every check that did not run.",
+        "height": 400,
+        "width": 420,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3940,
+        140
+      ],
+      "id": "bf70f0f2-7a4b-422b-ad8a-6783b29675bc",
+      "name": "Sticky Note 6"
+    }
+  ],
+  "connections": {
+    "Every weekday at 8": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "List new Form D raises",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List new Form D raises": {
+      "main": [
+        [
+          {
+            "node": "Keep raises that fit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep raises that fit": {
+      "main": [
+        [
+          {
+            "node": "Read leads already saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read leads already saved": {
+      "main": [
+        [
+          {
+            "node": "Drop raises already in the sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drop raises already in the sheet": {
+      "main": [
+        [
+          {
+            "node": "Any new raise?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any new raise?": {
+      "main": [
+        [
+          {
+            "node": "One raise at a time",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write the summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One raise at a time": {
+      "main": [
+        [
+          {
+            "node": "Write the summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read the Form D filing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the Form D filing": {
+      "main": [
+        [
+          {
+            "node": "Pick the decision makers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick the decision makers": {
+      "main": [
+        [
+          {
+            "node": "Anyone to look up?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anyone to look up?": {
+      "main": [
+        [
+          {
+            "node": "One item per person",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lead row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per person": {
+      "main": [
+        [
+          {
+            "node": "Find contact details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find contact details": {
+      "main": [
+        [
+          {
+            "node": "Choose who to write to",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose who to write to": {
+      "main": [
+        [
+          {
+            "node": "Has an email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has an email?": {
+      "main": [
+        [
+          {
+            "node": "Write the first email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lead row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the first email": {
+      "main": [
+        [
+          {
+            "node": "Subject and body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subject and body": {
+      "main": [
+        [
+          {
+            "node": "Save as a Gmail draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save as a Gmail draft": {
+      "main": [
+        [
+          {
+            "node": "Lead row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead row": {
+      "main": [
+        [
+          {
+            "node": "Save the lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the lead": {
+      "main": [
+        [
+          {
+            "node": "One raise at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write the first email",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the summary": {
+      "main": [
+        [
+          {
+            "node": "Post the summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

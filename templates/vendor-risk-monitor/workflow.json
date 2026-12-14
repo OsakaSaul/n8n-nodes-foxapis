@@ -1,0 +1,683 @@
+{
+  "name": "Vendor risk monitor: daily warning signs and API shutdown notices for your vendors, alert on change to Slack and a Gmail draft",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        100
+      ],
+      "id": "23e01b81-fc4e-4a4b-9420-988c032bb2c2",
+      "name": "Every day at 7"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "id": "3b26f232-0c14-44b3-9ec1-82f9e6d7b037",
+      "name": "Run now"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ca5430cd-e1f8-4e3f-b001-5fbd9636ee05",
+              "name": "sheet_url",
+              "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit",
+              "type": "string"
+            },
+            {
+              "id": "e480d8b1-a32c-473a-bb42-5765a00554a6",
+              "name": "vendors_tab",
+              "value": "Vendors",
+              "type": "string"
+            },
+            {
+              "id": "c9551c14-8094-49cd-91e9-12ab3c8891c2",
+              "name": "scores_tab",
+              "value": "Scores",
+              "type": "string"
+            },
+            {
+              "id": "e712434e-de3f-4274-82dc-8a9a8dc9c0d2",
+              "name": "max_vendors",
+              "value": "=50",
+              "type": "number"
+            },
+            {
+              "id": "23ebda9c-41cc-4acf-a64c-b682d2c384a1",
+              "name": "review_at_warning_signs",
+              "value": "=1",
+              "type": "number"
+            },
+            {
+              "id": "d31c4704-b8a0-4585-bc02-5d7b8eec1a26",
+              "name": "block_at_warning_signs",
+              "value": "=3",
+              "type": "number"
+            },
+            {
+              "id": "216d8a51-e206-4afd-879e-fb7ab0bc1951",
+              "name": "slack_channel_id",
+              "value": "C0000000000",
+              "type": "string"
+            },
+            {
+              "id": "b961b2e4-f84e-4e6e-bfe9-935642384e98",
+              "name": "alert_email",
+              "value": "you@yourcompany.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        200
+      ],
+      "id": "a5685a7b-b840-4d9a-a635-f21c7e6ccd42",
+      "name": "Settings"
+    },
+    {
+      "parameters": {
+        "url": "https://watch.scriptsold.com/registry.json",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        200
+      ],
+      "id": "fac21a73-79cb-4f6e-9fd8-b21da8e75570",
+      "name": "Read the API shutdown list",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings').first().json.sheet_url }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.vendors_tab }}"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        200
+      ],
+      "id": "a1303ad3-9646-4fc0-bf74-a604887d86de",
+      "name": "Read the vendor list",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// One clean row per vendor from the Vendors tab: name, website domain and (optional) SEC CIK.\nconst S = $('Settings').first().json;\nconst rows = $input.all().map((i) => i.json);\nif (rows.some((r) => r.error)) return [{ json: { none: true, why: 'The Vendors tab could not be read, so no vendor was checked (check not run).' } }];\nconst domainOf = (s) => String(s || '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split(/[/?#]/)[0];\nconst seen = new Set();\nconst out = [];\nfor (const r of rows) {\n  const domain = domainOf(r.domain || r.website || r.Domain || r.Website);\n  const vendor = String(r.vendor || r.Vendor || r.name || domain).trim();\n  if (!domain || !domain.includes('.') || seen.has(domain)) continue;\n  seen.add(domain);\n  out.push({ json: { vendor, domain, cik: String(r.cik || r.CIK || '').replace(/\\D/g, '') } });\n}\nif (!out.length) return [{ json: { none: true, why: 'The Vendors tab has no row with a website domain.' } }];\nreturn out.slice(0, Math.max(1, Number(S.max_vendors) || 50));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        200
+      ],
+      "id": "6becd230-fa32-4037-99c1-59d2218aa296",
+      "name": "Clean the vendor list"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b3033148-0124-4eac-aa33-8830f6a95930",
+              "leftValue": "={{ $json.none === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        200
+      ],
+      "id": "d1551188-8dc3-488a-abe1-8a8eb17b7353",
+      "name": "Any vendor?"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1320,
+        100
+      ],
+      "id": "d846ac74-6041-4a29-9578-e6ed8654c6f3",
+      "name": "One vendor at a time"
+    },
+    {
+      "parameters": {
+        "resource": "organization",
+        "operation": "check_vendor_risk",
+        "vendorIdentifyBy": "domain",
+        "vendorDomain": "={{ $json.domain }}",
+        "vendorFields": {
+          "company": "={{ $json.vendor }}",
+          "cik": "={{ $json.cik }}"
+        }
+      },
+      "type": "n8n-nodes-foxapis.foxApis",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        300
+      ],
+      "id": "9d355511-5268-486d-9ccd-f691f05e1141",
+      "name": "Check vendor risk",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Score one vendor with fixed rules (no model):\n//   block         : the vendor's API is on the shutdown list as ended, or warning signs >= block_at_warning_signs\n//   review        : a shutdown is scheduled or the API moved, warning signs >= review_at_warning_signs,\n//                   or the company could not be confirmed / no company matched\n//   check not run : the vendor risk call or the shutdown list could not be read (never read as clean)\n//   clean         : none of the above\nconst S = $('Settings').first().json;\nconst v = $('One vendor at a time').first().json;\nconst risk = $input.first().json;\nlet registry = null;\ntry { registry = $('Read the API shutdown list').first().json; } catch (e) { /* did not run */ }\nconst apis = registry && Array.isArray(registry.apis) ? registry.apis : null;\nconst reasons = [];\nconst notRun = [];\nconst links = [];\nconst today = new Date().toISOString().slice(0, 10);\n\n// 1. Shutdown and end-date notices for this vendor's API (Sunset Watch list)\nlet shutdown = '';\nif (!apis) notRun.push('API shutdown list');\nelse {\n  const host = v.domain;\n  const hit = apis.find((a) => (a.hosts || []).some((h) => host === h || host.endsWith('.' + h) || h.endsWith('.' + host)));\n  if (hit) {\n    shutdown = `${hit.status}${hit.date ? ' ' + hit.date : ''}`;\n    const when = hit.date ? (hit.date <= today ? `since ${hit.date}` : `on ${hit.date}`) : '';\n    reasons.push(`${hit.name}: ${hit.status === 'ended' ? 'shut down' : hit.status === 'moved' ? 'moved' : 'shutdown scheduled'} ${when}. ${hit.summary || ''}`.trim());\n    if (hit.source?.url) links.push(hit.source.url);\n  }\n}\n\n// 2. Vendor risk: five dated warning signs from public records\nlet signs = 0;\nlet ran = false;\nif (!risk || risk.error) notRun.push('vendor risk');\nelse if (risk.needs_disambiguation) {\n  const c = (risk.candidates || []).slice(0, 3).map((x) => `${x.name}${x.cik ? ` (CIK ${x.cik})` : ''}`).join('; ');\n  reasons.push(`The company could not be confirmed from the domain alone, so nothing was checked (not charged). Add its SEC CIK in the Vendors tab${c ? `: ${c}` : ''}.`);\n} else if (risk.status === 'none' || risk.reason === 'not_found') {\n  reasons.push('No company in the records matched this domain. Add the SEC CIK if it has one.');\n} else {\n  ran = (Number(risk.checks_run) || 0) > 0;\n  signs = Number(risk.warning_signs) || 0;\n  if (!ran) reasons.push('None of the five warning-sign checks could be run on the records held. That is not a clean result.');\n  else if (signs > 0) reasons.push(`${risk.summary} ${(risk.checks || []).filter((c) => c.status === 'sign').map((c) => c.why).join(' ')}`.trim());\n  for (const s of (risk.signals || []).slice(0, 3)) if (/^https:\\/\\//.test(s.source_url || '')) links.push(s.source_url);\n}\n\nlet level = 'clean';\nconst ended = /^ended/.test(shutdown);\nif (ended || signs >= (Number(S.block_at_warning_signs) || 3)) level = 'block';\nelse if (notRun.length) level = 'check not run';\nelse if (shutdown || signs >= (Number(S.review_at_warning_signs) || 1) || reasons.length) level = 'review';\n\nreturn [{\n  json: {\n    domain: v.domain,\n    vendor: v.vendor,\n    level,\n    warning_signs: ran ? signs : '',\n    shutdown,\n    reasons: [...reasons, ...(notRun.length ? [`Check not run: ${notRun.join(', ')}.`] : [])].join(' '),\n    links: [...new Set(links)].slice(0, 4).join(' '),\n    fingerprint: `${level}|${ran ? signs : '-'}|${shutdown || '-'}`,\n    checked_on: today,\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        300
+      ],
+      "id": "12b9bce6-0c6a-4e69-9a73-71a59290e45b",
+      "name": "Score this vendor"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings').first().json.sheet_url }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.scores_tab }}"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1540,
+        -120
+      ],
+      "id": "afbdf53a-a29d-4cfd-bf02-ecd4e994ef38",
+      "name": "Read last scores",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Compare today's scores with the last saved ones (Scores tab, matched on domain).\n// Only a change is alerted: a new level, a new warning-sign count or a new shutdown notice.\n// A vendor seen for the first time is alerted only when it is not clean.\nconst today = $('One vendor at a time').all(0).map((i) => i.json).filter((r) => r.domain && r.level);\nconst lastRows = $input.all().map((i) => i.json);\nconst lastFailed = lastRows.some((r) => r.error);\nconst last = new Map(lastRows.filter((r) => r.domain).map((r) => [String(r.domain).toLowerCase(), r]));\nreturn today.map((r) => {\n  const before = last.get(r.domain);\n  const changed = before ? String(before.fingerprint) !== r.fingerprint : r.level !== 'clean';\n  return { json: { ...r, previous_level: before ? before.level : '', changed, last_scores_unread: lastFailed } };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        -120
+      ],
+      "id": "35624502-6536-45cc-af86-f22645f23b7f",
+      "name": "Find what changed"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings').first().json.sheet_url }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.scores_tab }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "domain"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1980,
+        -120
+      ],
+      "id": "ab33c5f4-9343-480e-b860-ebe48205277e",
+      "name": "Save today's scores",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// One alert for everything that changed today. Nothing changed: no alert at all.\nconst rows = $('Find what changed').all().map((i) => i.json);\nconst saved = $input.all().map((i) => i.json);\nconst changed = rows.filter((r) => r.changed);\nif (!changed.length) return [];\nconst order = { block: 0, 'check not run': 1, review: 2, clean: 3 };\nchanged.sort((a, b) => order[a.level] - order[b.level]);\nconst S = $('Settings').first().json;\nconst esc = (s) => String(s ?? '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' })[c]);\nconst icon = { block: '🛑', 'check not run': '⚠️', review: '🔎', clean: '✅' };\nconst was = (r) => (r.previous_level ? ` (was ${r.previous_level})` : ' (new on the list)');\nconst lines = changed.map((r) => `${icon[r.level]} *${r.vendor}* ${r.domain}: *${r.level}*${was(r)}. ${r.reasons}${r.links ? ' ' + r.links.split(' ').map((l, n) => `<${l}|source ${n + 1}>`).join(' ') : ''}`);\nconst notes = [];\nif (rows.some((r) => r.last_scores_unread)) notes.push('The Scores tab could not be read, so every vendor that is not clean is shown as new.');\nif (saved.some((s) => s.error)) notes.push(\"Today's scores could not be saved (check not run): tomorrow may repeat these alerts.\");\nconst text = `*Vendor risk monitor* ${changed[0].checked_on}: ${changed.length} change(s) out of ${rows.length} vendor(s).\\n` + lines.join('\\n') + (notes.length ? '\\n⚠️ ' + notes.join(' ') : '') +\n  '\\n_From public records and the vendors\\' own notices; a warning sign is a reason to look, not a verdict._';\nconst html = `<p>${changed.length} change(s) out of ${rows.length} vendor(s) on ${esc(changed[0].checked_on)}.</p><ul>` +\n  changed.map((r) => `<li><b>${esc(r.vendor)}</b> (${esc(r.domain)}): <b>${esc(r.level)}</b>${esc(was(r))}. ${esc(r.reasons)} ${r.links ? r.links.split(' ').map((l, n) => `<a href=\"${esc(l)}\">source ${n + 1}</a>`).join(' ') : ''}</li>`).join('') +\n  '</ul>' + (notes.length ? `<p>⚠️ ${esc(notes.join(' '))}</p>` : '') +\n  '<p style=\"color:#666\">From public records and the vendors\\' own notices; a warning sign is a reason to look, not a verdict.</p>';\nreturn [{ json: { text, subject: `Vendor risk: ${changed.length} change(s) today`, html, to: S.alert_email } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        -120
+      ],
+      "id": "445af5e7-14b9-4751-b6d0-b80acc8f1acc",
+      "name": "Write the alert"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Settings').first().json.slack_channel_id }}"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "unfurl_links": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2420,
+        -220
+      ],
+      "id": "790a86c0-4f87-47ac-8b2c-0dc2835c1dd4",
+      "name": "Post the alert",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "sendTo": "={{ $json.to }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2420,
+        -20
+      ],
+      "id": "266e1929-5c31-486a-80b6-5d3d72093fa7",
+      "name": "Save the alert as a Gmail draft",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// No vendor to check: say why in Slack, so a broken setup is never silent.\nconst why = $input.first().json.why;\nreturn [{ json: { text: `*Vendor risk monitor*: nothing was checked today. ${why}` } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        400
+      ],
+      "id": "6dbcbb36-c1e9-4dec-97c1-c9b228c466b1",
+      "name": "Write the setup note"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Settings').first().json.slack_channel_id }}"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "unfurl_links": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1540,
+        500
+      ],
+      "id": "507b7184-6d89-4ae3-92a5-6caf9c226852",
+      "name": "Post the setup note",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## Vendor risk monitor\n\nEvery day this checks each vendor in your Google Sheet for dated warning signs in public records (layoffs, a long funding gap, executive departures, an acquisition, a silent changelog) and for shutdown, end-date or move notices on its API. Each vendor gets a level: **block**, **review**, **check not run** or **clean**. You hear about it only when something changed, in Slack and as a **Gmail draft**.\n\n### Setup (about 10 minutes)\n1. Install the community node **n8n-nodes-foxapis** (Settings → Community nodes). Self-hosted n8n only.\n2. Credentials: FoxAPIs (free key, no card: https://foxapis.com/trial), Google Sheets, Slack and Gmail.\n3. Make a Google Sheet with two tabs:\n   - **Vendors**: `vendor, domain, cik` (cik is optional: add the SEC CIK when a name fits several companies)\n   - **Scores**: `domain, vendor, level, warning_signs, shutdown, reasons, links, fingerprint, checked_on, previous_level, changed, last_scores_unread`\n4. Open **Settings**: the sheet link, the tab names, when to flag a vendor, the Slack channel ID and the alert address.\n5. Click **Run now**. The first run saves a baseline and alerts only on vendors that are not clean.\n\n### Cost per run\nOne vendor risk check per vendor per run (capped by max_vendors); an answer with no data is not charged. The API shutdown list is free. Prices: https://foxapis.com/pricing. To spend less, run it weekly instead of daily.\n\n### Good to know\n- A failed check is never read as clean: it shows as **check not run**.\n- The shutdown list comes from the vendors' own notices, each with its source link.\n- A warning sign is a reason to look, not a verdict.",
+        "height": 1140,
+        "width": 600
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -660,
+        -380
+      ],
+      "id": "ce8d2111-d5dd-4636-9241-1fb7507478db",
+      "name": "Sticky Note 1"
+    },
+    {
+      "parameters": {
+        "content": "## 1. When and what\nRuns every day at 7, or now by hand. **Settings**: the Google Sheet, its two tabs, when to flag a vendor, the Slack channel and the alert address.",
+        "height": 520,
+        "width": 440,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -40
+      ],
+      "id": "1c403235-0721-4f36-b934-5dc2d461f928",
+      "name": "Sticky Note 2"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Vendor list and shutdown list\nReads the public API shutdown list (free) once, then your **Vendors** tab: vendor, domain, and the SEC CIK when the name is ambiguous. An unreadable tab is reported, never treated as an empty list.",
+        "height": 520,
+        "width": 880,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -40
+      ],
+      "id": "d80da6c2-1182-4b8b-83b8-78e8abd412d1",
+      "name": "Sticky Note 3"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Check and score each vendor\nFoxAPIs checks five dated warning signs from public records (layoffs, funding gap, executive departures, acquisition, changelog silence). Fixed rules turn that and any shutdown notice into **block**, **review**, **check not run** or **clean**.",
+        "height": 380,
+        "width": 680,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        160
+      ],
+      "id": "c3f62ea7-349d-4ff0-9ba2-9748e0e44520",
+      "name": "Sticky Note 4"
+    },
+    {
+      "parameters": {
+        "content": "## 4. Alert only on change\nToday's scores are compared with the **Scores** tab and saved back (one row per domain). Slack and a Gmail draft go out only when a level, a warning-sign count or a shutdown notice changed. A quiet day sends nothing.",
+        "height": 460,
+        "width": 1160,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        -400
+      ],
+      "id": "58474060-7dbb-4439-add7-c7d3bab29616",
+      "name": "Sticky Note 5"
+    }
+  ],
+  "connections": {
+    "Every day at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read the API shutdown list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the API shutdown list": {
+      "main": [
+        [
+          {
+            "node": "Read the vendor list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the vendor list": {
+      "main": [
+        [
+          {
+            "node": "Clean the vendor list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean the vendor list": {
+      "main": [
+        [
+          {
+            "node": "Any vendor?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any vendor?": {
+      "main": [
+        [
+          {
+            "node": "One vendor at a time",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write the setup note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One vendor at a time": {
+      "main": [
+        [
+          {
+            "node": "Read last scores",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check vendor risk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check vendor risk": {
+      "main": [
+        [
+          {
+            "node": "Score this vendor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score this vendor": {
+      "main": [
+        [
+          {
+            "node": "One vendor at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read last scores": {
+      "main": [
+        [
+          {
+            "node": "Find what changed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find what changed": {
+      "main": [
+        [
+          {
+            "node": "Save today's scores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save today's scores": {
+      "main": [
+        [
+          {
+            "node": "Write the alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the alert": {
+      "main": [
+        [
+          {
+            "node": "Post the alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save the alert as a Gmail draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the setup note": {
+      "main": [
+        [
+          {
+            "node": "Post the setup note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
