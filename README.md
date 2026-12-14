@@ -81,6 +81,10 @@ A daily digest of new private raises in California:
 
 ## Changelog
 
+### 0.2.6
+
+- Company -> Search: **Name Prefix** moved into Additional Filters. Investor -> Search: **Query** moved into Additional Filters (optional fields belong in a collection). Workflows that set them: open the node and add the field under Additional Filters.
+
 ### 0.2.5
 
 - **Breaking:** the **FoxAPIs Company Data** node is merged into the **FoxAPIs** node, and the old node is removed.

@@ -123,7 +123,7 @@ test('executive changes page by page number, exact page size for the limit', asy
 test('investor search: Return All stops at the first short page; page and page_size are no longer user fields', async () => {
 	const calls = [];
 	const reply = (_o, n) => (n < 2 ? Array.from({ length: 100 }, () => ({})) : [{}]);
-	const out = await run({ resource: 'investor', operation: 'search', q: 'seed', returnAll: true, investorFilters: { page: 7, page_size: 3 } }, reply, calls);
+	const out = await run({ resource: 'investor', operation: 'search', returnAll: true, investorFilters: { q: 'seed', page: 7, page_size: 3 } }, reply, calls);
 	assert.equal(calls.length, 3);
 	assert.equal(calls[0].url, 'https://api.foxapis.com/v1/investors/search?q=seed&page=1&page_size=100');
 	assert.equal(out[0].length, 201);
@@ -225,4 +225,11 @@ test('every people and company check carries the disclaimer; no MCP call in the 
 		const code = fs.readFileSync(require.resolve(f), 'utf8');
 		assert.ok(!/jsonrpc|tools\/call|\/mcp\b/i.test(code), f);
 	}
+});
+
+test('0.2.6: no optional field sits at the top level: optional fields live in a collection (n8n review rule 3)', () => {
+	const loose = props().filter(
+		(x) => !['resource', 'operation', 'returnAll', 'limit'].includes(x.name) && !x.required && !['collection', 'fixedCollection', 'notice', 'options'].includes(x.type),
+	);
+	assert.deepEqual(loose.map((x) => x.name), []);
 });

@@ -434,14 +434,6 @@ export class FoxApis implements INodeType {
 			},
 
 			// ════════════ Company ════════════
-			{
-				displayName: 'Name Prefix',
-				name: 'q',
-				type: 'string',
-				default: '',
-				description: 'Company name prefix, matched from the start of the name',
-				displayOptions: show('company', ['search']),
-			},
 			...returnAllAndLimit('company', 'search', 'Each request returns up to 100.'),
 			{
 				displayName: 'Additional Filters',
@@ -453,6 +445,7 @@ export class FoxApis implements INodeType {
 				options: [
 					{ displayName: 'Company Number', name: 'company_number', type: 'string', default: '', description: 'Exact company number' },
 					{ displayName: 'Country', name: 'country', type: 'string', default: '', description: 'Registered address country' },
+					{ displayName: 'Name Prefix', name: 'q', type: 'string', default: '', description: 'Company name prefix, matched from the start of the name' },
 					{ displayName: 'Sector Code', name: 'sic', type: 'string', default: '', description: 'A standard industry classification code' },
 					{ displayName: 'Status', name: 'status', type: 'string', default: '', description: 'Company status, for example active or dissolved' },
 				],
@@ -497,14 +490,6 @@ export class FoxApis implements INodeType {
 			},
 
 			// ════════════ Investor ════════════
-			{
-				displayName: 'Query',
-				name: 'q',
-				type: 'string',
-				default: '',
-				description: 'Free-text search over name, thesis, and firm description',
-				displayOptions: show('investor', ['search']),
-			},
 			...returnAllAndLimit('investor', 'search', 'Each request returns up to 100.'),
 			{
 				displayName: 'Additional Filters',
@@ -515,6 +500,7 @@ export class FoxApis implements INodeType {
 				displayOptions: show('investor', ['search']),
 				options: [
 					{ displayName: 'Country Code', name: 'country_code', type: 'string', default: '', description: 'Country code to filter by' },
+					{ displayName: 'Query', name: 'q', type: 'string', default: '', description: 'Free-text search over name, thesis, and firm description' },
 					{ displayName: 'Region', name: 'region', type: 'string', default: '', description: 'Region to filter by, for example NA, EU, APAC, ME' },
 					{ displayName: 'Sector', name: 'sector', type: 'string', default: '', description: 'A recent investing sector to filter by' },
 					{ displayName: 'Stage', name: 'stage', type: 'string', default: '', description: 'A recent investing stage, for example seed or series a' },
@@ -1034,7 +1020,7 @@ export class FoxApis implements INodeType {
 
 				if (resource === 'investor') {
 					if (operation === 'search') {
-						const filters: IDataObject = { q: p('q', ''), ...p<IDataObject>('investorFilters', {}) };
+						const filters: IDataObject = { q: '', ...p<IDataObject>('investorFilters', {}) };   // 0.2.6: Query moved into Additional Filters
 						delete filters.page;
 						delete filters.page_size;
 						rows = await pagedList(async (page, size) => {
@@ -1046,7 +1032,7 @@ export class FoxApis implements INodeType {
 					}
 				} else if (resource === 'company') {
 					if (operation === 'search') {
-						const filters: IDataObject = { q: p('q', ''), ...p<IDataObject>('companyFilters', {}) };
+						const filters: IDataObject = { q: '', ...p<IDataObject>('companyFilters', {}) };   // 0.2.6: Name Prefix moved into Additional Filters
 						delete filters.page;
 						delete filters.page_size;
 						rows = await pagedList(async (page, size) => {
