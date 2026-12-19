@@ -168,6 +168,23 @@ test('name lists become the shapes the comparison routes take; one name is refus
 	assert.equal(calls.length, 0);
 });
 
+test('a pick from a needs_disambiguation answer rides on its subject; the question itself comes back as data', async () => {
+	let calls = [];
+	const asked = { status: 'needs_disambiguation', credits_used: 0, subjects: [{ index: 0, typed: 'A One', status: 'ambiguous', candidates: [{ candidate_id: 'c1' }] }] };
+	const out = await run({ resource: 'person', operation: 'compare_people', people: 'A One, B Two' }, asked, calls);
+	assert.equal(out[0][0].json.status, 'needs_disambiguation');
+	calls = [];
+	await run({ resource: 'person', operation: 'compare_people', people: 'A One, B Two', compareFields: { picks: { pick: [{ name: 'a one', candidateId: 'c1' }] } } }, {}, calls);
+	assert.deepEqual(calls[0].body.subjects, [{ name: 'A One', candidate_id: 'c1' }, { name: 'B Two' }]);
+	calls = [];
+	const many = Array.from({ length: 12 }, (_, i) => `Person ${i}`).join(',');
+	await run({ resource: 'candidate', operation: 'bulk_compare_candidates', candidates: many, jobDescription: 'CFO', candidateCompareFields: { picks: { pick: [{ name: 'Person 11', candidateId: 'c11' }] } } }, {}, calls);
+	assert.deepEqual(calls[0].body.sets[1].subjects.find((s) => s.name === 'Person 11'), { name: 'Person 11', candidate_id: 'c11' });
+	calls = [];
+	await assert.rejects(() => run({ resource: 'candidate', operation: 'compare_candidates', candidates: 'A, B', jobDescription: 'x', candidateCompareFields: { picks: { pick: [{ name: 'Zed', candidateId: 'z' }] } } }, {}, calls), /matches none/);
+	assert.equal(calls.length, 0);
+});
+
 test('the WARN search and the Form D company record use the keyed REST routes', async () => {
 	let calls = [];
 	const out = await run({ resource: 'layoff', operation: 'find_warn_notices', employer: 'Amazon' }, { rows: [{ id: 1 }, { id: 2 }] }, calls);

@@ -81,6 +81,10 @@ A daily digest of new private raises in California:
 
 ## Changelog
 
+### 0.2.7
+
+- Person -> Compare People and Candidate -> Compare Candidates / Bulk Compare Candidates: new **Picked People** under Additional Fields. When a name could be more than one person, the answer comes back as data with status needs_disambiguation and the candidates for each name (nothing is charged). Add a pick (the name as typed and the candidate_id chosen) and run again; the pick is sent with that name only.
+
 ### 0.2.6
 
 - Company -> Search: **Name Prefix** moved into Additional Filters. Investor -> Search: **Query** moved into Additional Filters (optional fields belong in a collection). Workflows that set them: open the node and add the field under Additional Filters.

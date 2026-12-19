@@ -59,17 +59,38 @@ const splitNames = (value: string): string[] =>
 		.filter((n) => n !== '');
 
 /** Turns the typed name lists into the shapes the comparison routes take. Throws before any call when too few or too many. */
-export function comparisonBody(node: INode, operation: string, key: 'subjects' | 'candidates', body: IDataObject): IDataObject {
-	const names = splitNames((body[key] as string) || '').map((name) => ({ name }));
+export function comparisonBody(
+	node: INode,
+	operation: string,
+	key: 'subjects' | 'candidates',
+	body: IDataObject,
+	picks: Array<{ name?: string; candidateId?: string }> = [],
+): IDataObject {
+	// A pick from an earlier needs_disambiguation answer rides on the subject with the same name (case ignored).
+	const picked = new Map<string, string>();
+	for (const pk of picks) {
+		const n = String(pk.name || '').trim().toLowerCase();
+		const id = String(pk.candidateId || '').trim();
+		if (n && id) picked.set(n, id);
+	}
+	const names: Array<{ name: string; candidate_id?: string }> = splitNames((body[key] as string) || '').map((name) => {
+		const id = picked.get(name.toLowerCase());
+		return id ? { name, candidate_id: id } : { name };
+	});
+	for (const n of picked.keys()) {
+		if (!names.some((s) => s.name.toLowerCase() === n)) {
+			throw new NodeOperationError(node, `The pick for "${n}" matches none of the names given. Nothing was sent.`);
+		}
+	}
 	const most = operation === 'bulk_compare_candidates' ? 50 : 10;
 	if (names.length < 2 || names.length > most) {
 		throw new NodeOperationError(node, `Give 2 to ${most} names, separated by commas or new lines. Nothing was sent.`);
 	}
 	if (operation !== 'bulk_compare_candidates') return { ...body, [key]: names };
-	const groups: Array<Array<{ name: string }>> = [];
+	const groups: Array<Array<{ name: string; candidate_id?: string }>> = [];
 	for (let i = 0; i < names.length; i += 10) groups.push(names.slice(i, i + 10));
 	const last = groups[groups.length - 1];
-	if (last.length === 1) last.unshift(groups[groups.length - 2].pop() as { name: string });
+	if (last.length === 1) last.unshift(groups[groups.length - 2].pop() as { name: string; candidate_id?: string });
 	const role = body.jobDescription ? { jobDescription: body.jobDescription } : {};
 	return { sets: groups.map((subjects) => ({ subjects, ...role })) };
 }
@@ -419,6 +440,36 @@ export class FoxApis implements INodeType {
 				default: '',
 				required: true,
 				displayOptions: show('candidate', ['evaluate_candidate', 'compare_candidates', 'bulk_compare_candidates']),
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'candidateCompareFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: show('candidate', ['compare_candidates', 'bulk_compare_candidates']),
+				options: [
+					{
+						displayName: 'Picked People',
+						name: 'picks',
+						type: 'fixedCollection',
+						typeOptions: { multipleValues: true },
+						placeholder: 'Add Pick',
+						default: {},
+						description:
+							'When an answer comes back with status needs_disambiguation, add the candidate_id picked for each name that was asked and run again. Nothing is charged for the question.',
+						options: [
+							{
+								name: 'pick',
+								displayName: 'Pick',
+								values: [
+									{ displayName: 'Name', name: 'name', type: 'string', default: '', description: 'The name exactly as typed in the list' },
+									{ displayName: 'Candidate ID', name: 'candidateId', type: 'string', default: '', description: 'The candidate_id of the person picked from that answer' },
+								],
+							},
+						],
+					},
+				],
 			},
 			{
 				displayName: 'Additional Fields',
@@ -837,7 +888,29 @@ export class FoxApis implements INodeType {
 				placeholder: 'Add Field',
 				default: {},
 				displayOptions: show('person', ['compare_people']),
-				options: [{ displayName: 'Context', name: 'context', type: 'string', default: '', description: 'What the ranking is for' }],
+				options: [
+					{ displayName: 'Context', name: 'context', type: 'string', default: '', description: 'What the ranking is for' },
+					{
+						displayName: 'Picked People',
+						name: 'picks',
+						type: 'fixedCollection',
+						typeOptions: { multipleValues: true },
+						placeholder: 'Add Pick',
+						default: {},
+						description:
+							'When an answer comes back with status needs_disambiguation, add the candidate_id picked for each name that was asked and run again. Nothing is charged for the question.',
+						options: [
+							{
+								name: 'pick',
+								displayName: 'Pick',
+								values: [
+									{ displayName: 'Name', name: 'name', type: 'string', default: '', description: 'The name exactly as typed in the list' },
+									{ displayName: 'Candidate ID', name: 'candidateId', type: 'string', default: '', description: 'The candidate_id of the person picked from that answer' },
+								],
+							},
+						],
+					},
+				],
 			},
 
 			// ════════════ Private Raise ════════════
@@ -974,6 +1047,7 @@ export class FoxApis implements INodeType {
 				const resource = this.getNodeParameter('resource', i) as string;
 				const operation = this.getNodeParameter('operation', i) as string;
 				const p = <T = string>(name: string, dflt?: unknown) => this.getNodeParameter(name, i, dflt) as T;
+				const picksOf = () => ((((p<IDataObject>('compareFields', {}).picks || p<IDataObject>('candidateCompareFields', {}).picks) as IDataObject) || {}).pick as Array<{ name?: string; candidateId?: string }>) || [];
 				const post = (path: string, body: IDataObject) => foxApisRequest.call(this, 'POST', path, clean(body));
 				const returnAll = () => p<boolean>('returnAll', false);
 				const limit = () => p<number>('limit', 50);
@@ -1112,7 +1186,7 @@ export class FoxApis implements INodeType {
 					} else if (operation === 'find_email') {
 						response = await post('/v1/find_email', { ...p<IDataObject>('emailFields', {}), website: p('website') });
 					} else if (operation === 'compare_people') {
-						const body = comparisonBody(this.getNode(), operation, 'subjects', clean({ subjects: p('people'), ...p<IDataObject>('compareFields', {}) }));
+						const body = comparisonBody(this.getNode(), operation, 'subjects', clean({ subjects: p('people'), context: p<IDataObject>('compareFields', {}).context }), picksOf());
 						response = await post('/v1/compare_people', body);
 					}
 				} else if (resource === 'candidate') {
@@ -1124,7 +1198,7 @@ export class FoxApis implements INodeType {
 						});
 					} else {
 						const path = operation === 'bulk_compare_candidates' ? '/v1/bulk_candidate_compare' : '/v1/candidate_compare';
-						const body = comparisonBody(this.getNode(), operation, 'candidates', clean({ candidates: p('candidates'), jobDescription: p('jobDescription') }));
+						const body = comparisonBody(this.getNode(), operation, 'candidates', clean({ candidates: p('candidates'), jobDescription: p('jobDescription') }), picksOf());
 						response = await post(path, body);
 					}
 				} else if (resource === 'webPage') {
